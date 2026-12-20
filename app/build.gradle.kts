@@ -28,11 +28,11 @@ android {
     sourceSets.getByName("main").manifest.srcFile(standaloneManifest)
 	namespace = "ws.xsoh.etar"
 	testNamespace = "com.android.calendar.tests"
-	compileSdk = 37
+	compileSdk = 36
 
 	defaultConfig {
 		minSdk = 24
-		targetSdk = 37
+		targetSdk = 36
         versionCode = 73
         versionName = "1.0.73-cn.1"
 		applicationId = "cn.ying.etar"

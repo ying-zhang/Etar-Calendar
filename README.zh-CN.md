@@ -26,7 +26,7 @@ Etar 上游是成熟的开源日历应用，使用 GPLv3，保留 AOSP 和 Etar 
 
 ## 本地构建
 
-需要 Android SDK、JDK 21 和网络可用的 Gradle wrapper：
+需要 Android SDK API 36、JDK 21 和网络可用的 Gradle wrapper。当前独立 fork 的 CI 构建基线为 API 36；本机测试包可以使用更高的 SDK：
 
 ```sh
 ./gradlew :app:assembleDebug
