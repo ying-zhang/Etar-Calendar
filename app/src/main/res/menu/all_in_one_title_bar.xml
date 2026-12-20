@@ -18,40 +18,18 @@
 <menu
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
-    <!-- One-tap switch to the other views (setting "View buttons in the toolbar") -->
-    <item
-        android:id="@+id/action_view_month"
-        android:icon="@drawable/ic_toolbar_view_month"
-        android:orderInCategory="1"
-        android:title="@string/month_view"
-        android:visible="false"
-        app:showAsAction="ifRoom" />
-    <item
-        android:id="@+id/action_view_week"
-        android:icon="@drawable/ic_toolbar_view_week"
-        android:orderInCategory="1"
-        android:title="@string/week_view"
-        android:visible="false"
-        app:showAsAction="ifRoom" />
-    <item
-        android:id="@+id/action_view_day"
-        android:icon="@drawable/ic_toolbar_view_day"
-        android:orderInCategory="1"
-        android:title="@string/day_view"
-        android:visible="false"
-        app:showAsAction="ifRoom" />
     <item
         android:id="@+id/action_today"
         android:alphabeticShortcut="t"
-        android:icon="@drawable/today_icon"
-        android:orderInCategory="1"
+        android:icon="@drawable/today_return_icon"
+        android:orderInCategory="4"
         android:title="@string/goto_today"
         app:showAsAction="ifRoom" />
     <item
         android:id="@+id/action_info"
         android:alphabeticShortcut="i"
         android:icon="@drawable/ic_error_outline"
-        android:orderInCategory="1"
+        android:orderInCategory="5"
         android:title="@string/menu_info"
         app:showAsAction="ifRoom" />
     <item
@@ -59,6 +37,9 @@
         android:alphabeticShortcut="g"
         android:orderInCategory="2"
         android:title="@string/goto_date"
+        app:showAsAction="never" />
+    <item android:id="@+id/action_date_calculation"
+        android:title="@string/date_calc_menu" android:orderInCategory="2"
         app:showAsAction="never" />
     <item
         android:id="@+id/action_refresh"
@@ -74,16 +55,4 @@
         android:title="@string/search"
         app:actionViewClass="androidx.appcompat.widget.SearchView"
         app:showAsAction="never|collapseActionView" />
-    <item
-        android:id="@+id/action_import"
-        android:alphabeticShortcut="i"
-        android:title="@string/cal_import_menu_title"
-        android:orderInCategory="7"
-        app:showAsAction="never"/>
-    <item
-        android:id="@+id/action_view_settings"
-        android:alphabeticShortcut="v"
-        android:title="@string/view_settings"
-        android:orderInCategory="8"
-        app:showAsAction="never" />
 </menu>

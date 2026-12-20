@@ -14,7 +14,6 @@ import java.util.Formatter;
 import java.util.Locale;
 
 import ws.xsoh.etar.R;
-import com.android.calendar.settings.GeneralPreferences;
 
 /**
  * Created by xsoh64 on 7/21/15.
@@ -161,13 +160,8 @@ public class CalendarToolbarHandler {
         return date;
     }
 
-    /**
-     * With the view buttons in the toolbar, the month is abbreviated (ie. "23 Sept 2026") so that
-     * the title still fits next to them
-     */
     private int abbrevMonthFlag() {
-        return Utils.getSharedPreference(mContext, GeneralPreferences.KEY_VIEW_SWITCH_BUTTONS, false)
-                ? DateUtils.FORMAT_ABBREV_MONTH : 0;
+        return 0;
     }
 
     private String buildMonthYearDate() {

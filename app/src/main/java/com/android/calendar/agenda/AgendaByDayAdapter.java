@@ -233,14 +233,16 @@ public class AgendaByDayAdapter extends BaseAdapter {
                 dateViewText += " P:" + position;
             }
             holder.dayView.setText(dayViewText);
-            holder.dateView.setText(dateViewText);
+            holder.dayView.setVisibility(View.GONE);
+            holder.dateView.setText(dateViewText + " · " + dayViewText);
+            holder.dateView.setTextColor(DynamicThemeKt.getColor(mContext, "agenda_day_item_text_color"));
 
             // Set the background of the view, it is grayed for day that are in the past and today
             if (row.mDay > mTodayJulianDay) {
-                agendaDayView.setBackgroundResource(DynamicThemeKt.getDrawableId(mContext, "agenda_item_bg_primary"));
+                agendaDayView.setBackgroundColor(DynamicThemeKt.getColor(mContext, "agenda_general_background_color"));
                 holder.grayed = false;
             } else {
-                agendaDayView.setBackgroundResource(DynamicThemeKt.getDrawableId(mContext, "agenda_item_bg_secondary"));
+                agendaDayView.setBackgroundColor(DynamicThemeKt.getColor(mContext, "agenda_general_background_color"));
                 holder.grayed = true;
             }
             return agendaDayView;
@@ -262,12 +264,12 @@ public class AgendaByDayAdapter extends BaseAdapter {
             // if event in the past or started already, un-bold the title and set the background
             if ((!allDay && row.mEventStartTimeMilli <= System.currentTimeMillis()) ||
                     (allDay && row.mDay <= mTodayJulianDay)) {
-                itemView.setBackgroundResource(DynamicThemeKt.getDrawableId(mContext, "agenda_item_bg_secondary"));
+                itemView.setBackgroundColor(DynamicThemeKt.getColor(mContext, "agenda_general_background_color"));
                 title.setTypeface(Typeface.DEFAULT);
                 holder.grayed = true;
             } else {
-                itemView.setBackgroundResource(DynamicThemeKt.getDrawableId(mContext, "agenda_item_bg_primary"));
-                title.setTypeface(Typeface.DEFAULT_BOLD);
+                itemView.setBackgroundColor(DynamicThemeKt.getColor(mContext, "agenda_general_background_color"));
+                title.setTypeface(Typeface.DEFAULT);
                 holder.grayed = false;
             }
             holder.julianDay = row.mDay;

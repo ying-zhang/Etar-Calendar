@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:width="32dp" android:height="32dp">
+        <shape><solid android:color="@android:color/transparent" /></shape>
+    </item>
+    <item
+        android:id="@id/today_icon_background"
+        android:width="28dp" android:height="28dp"
+        android:gravity="top|start"
+        android:drawable="@drawable/ic_baseline_calendar_dayofmonth" />
+    <item
+        android:id="@id/today_icon_day"
+        android:width="28dp" android:height="28dp"
+        android:gravity="top|start"
+        android:drawable="@drawable/ic_baseline_calendar_dayofmonth" />
+    <item
+        android:width="16dp" android:height="16dp"
+        android:gravity="bottom|end"
+        android:drawable="@drawable/ic_today_return_arrow" />
+</layer-list>

@@ -46,7 +46,7 @@
     <string name="event_create" msgid="6941040556709110617">"新建活动"</string>
     <string name="event_edit" msgid="4006961928830064662">"编辑活动"</string>
     <string name="event_delete" msgid="2386667193277770442">"删除活动"</string>
-    <string name="goto_today" msgid="9162136434410891230">"今天"</string>
+    <string name="goto_today" msgid="9162136434410891230">回到今天</string>
     <string name="menu_preferences" msgid="9120238479503233925">"设置"</string>
     <string name="search" msgid="550656004486017426">"搜索"</string>
     <string name="hide_controls" msgid="830320505938520882">"隐藏控件"</string>
@@ -224,7 +224,7 @@
     <string name="preferences_default_snooze_delay_title">默认暂停提醒时长</string>
     <string name="preferences_default_snooze_delay_dialog">暂停提醒时长默认值</string>
     <string name="no_map">手机里没有找到地图</string>
-    <string name="goto_date">跳转到…</string>
+    <string name="goto_date">转到</string>
     <string name="rsvp_accepted">回复是。</string>
     <string name="rsvp_tentative">回复或许。</string>
     <string name="rsvp_declined">回复不。</string>
@@ -262,7 +262,7 @@
     <string name="view_settings">查看设置</string>
     <string name="preferences_month_view_portrait">月视图布局(纵向)</string>
     <string name="preferences_month_view_landscape">月视图布局(横向)</string>
-    <string name="display_options">查看细节</string>
+    <string name="display_options">月视图设置</string>
     <string name="display_time">显示时间</string>
     <string name="display_location">显示位置</string>
     <string name="show_time_no">不要显示时间</string>
@@ -297,7 +297,7 @@
     <string name="preferences_calendar_delete_message">您确实要删除此日历吗？</string>
     <string name="preferences_calendar_delete_delete">删除日历</string>
     <string name="preferences_calendar_delete_cancel">取消</string>
-    <string name="preferences_menu_about">关于 Etar</string>
+    <string name="preferences_menu_about">关于</string>
     <string name="offline_account_name">离线日历</string>
     <string name="app_copyright">© 2015-<xliff:g>%1$s</xliff:g> The Etar Project. Portions © 2005-<xliff:g>%1$s</xliff:g> The Android Open Source Project.</string>
     <string name="authors">作者</string>

@@ -22,6 +22,7 @@ import android.content.res.Configuration;
 
 import com.android.calendar.settings.GeneralPreferences;
 import com.android.calendar.settings.ViewDetailsPreferences;
+import org.lineageos.china.ChinaHolidaySync;
 
 public class CalendarApplication extends Application {
     private int mCurrentNightMode;
@@ -47,6 +48,14 @@ public class CalendarApplication extends Application {
             preferences.edit().putInt(VERSION_KEY, SHARED_PREFS_VERSION).apply();
         }
 
+        // The earlier default was written as false on first launch. Apply this UI upgrade once.
+        if (!preferences.getBoolean("compact_month_ui_v1", false)) {
+            preferences.edit()
+                    .putBoolean(GeneralPreferences.KEY_VIEW_SWITCH_BUTTONS, true)
+                    .putBoolean("compact_month_ui_v1", true)
+                    .apply();
+        }
+
         // Save the version number, for upcoming 'What's new' screen.  This will be later be
         // moved to that implementation.
         Utils.setSharedPreference(this, GeneralPreferences.KEY_VERSION,
@@ -54,6 +63,7 @@ public class CalendarApplication extends Application {
 
         // Initialize the registry mapping some custom behavior.
         ExtensionsFactory.init(getAssets());
+        ChinaHolidaySync.start(this);
     }
 
     @Override

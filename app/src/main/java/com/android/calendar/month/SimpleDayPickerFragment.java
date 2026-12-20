@@ -589,37 +589,13 @@ public class SimpleDayPickerFragment extends ListFragment implements OnScrollLis
                         "new scroll state: " + mNewState + " old state: " + mPreviousScrollState);
             }
             // Fix the position after a scroll or a fling ends
-            if (mNewState == OnScrollListener.SCROLL_STATE_IDLE
-                    && mPreviousScrollState != OnScrollListener.SCROLL_STATE_IDLE) {
-                mPreviousScrollState = mNewState;
-                // Uncomment the below to add snap to week back
-//                int i = 0;
-//                View child = mView.getChildAt(i);
-//                while (child != null && child.getBottom() <= 0) {
-//                    child = mView.getChildAt(++i);
-//                }
-//                if (child == null) {
-//                    // The view is no longer visible, just return
-//                    return;
-//                }
-//                int dist = child.getTop();
-//                if (dist < LIST_TOP_OFFSET) {
-//                    if (Log.isLoggable(TAG, Log.DEBUG)) {
-//                        Log.d(TAG, "scrolling by " + dist + " up? " + mIsScrollingUp);
-//                    }
-//                    int firstPosition = mView.getFirstVisiblePosition();
-//                    int lastPosition = mView.getLastVisiblePosition();
-//                    boolean scroll = firstPosition != 0 && lastPosition != mView.getCount() - 1;
-//                    if (mIsScrollingUp && scroll) {
-//                        mView.smoothScrollBy(dist, 500);
-//                    } else if (!mIsScrollingUp && scroll) {
-//                        mView.smoothScrollBy(child.getHeight() + dist, 500);
-//                    }
-//                }
+            if (mNewState == OnScrollListener.SCROLL_STATE_IDLE) {
+                if (mListView instanceof MonthListView) {
+                    ((MonthListView) mListView).snapToWholeWeek();
+                }
                 mAdapter.updateFocusMonth(mCurrentMonthDisplayed);
-            } else {
-                mPreviousScrollState = mNewState;
             }
+            mPreviousScrollState = mNewState;
         }
     }
 }

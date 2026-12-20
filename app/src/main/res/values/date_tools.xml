@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<resources>
+    <string name="date_wheel_year">Year</string>
+    <string name="date_wheel_month">Month</string>
+    <string name="date_wheel_day">Day</string>
+    <string name="date_calc_menu">Calculate dates</string>
+    <string name="date_calc_title">Date calculation</string>
+    <string name="date_calc_first">Date 1</string>
+    <string name="date_calc_second">Date 2</string>
+    <string name="date_calc_days">Number of days</string>
+    <string name="date_calc_day_unit">days</string>
+    <string name="date_calc_forward">Forward (future)</string>
+    <string name="date_calc_backward">Backward (past)</string>
+    <string name="date_calc_anchor">Anchor</string>
+    <string name="date_calc_anchor_first">Fix date 1 as the anchor</string>
+    <string name="date_calc_anchor_second">Fix date 2 as the anchor</string>
+    <string name="date_calc_summary">%1$d days apart</string>
+    <string name="date_calc_first_derived">Date 2 is fixed; date 1 is calculated.</string>
+    <string name="date_calc_second_derived">Date 1 is fixed; date 2 is calculated.</string>
+    <string name="date_calc_days_derived">Day count calculated from the two dates.</string>
+    <string name="date_calc_anchor_first_hint">Changing days keeps date 1 fixed.</string>
+    <string name="date_calc_anchor_second_hint">Changing days keeps date 2 fixed.</string>
+    <string name="date_calc_help">Select a date to make it the anchor, or switch the anchor marker. Direction runs from date 1 to date 2.\n\nSame date: 0 days; next date: 1 day. Dates: 1900–2100.</string>
+    <string name="date_calc_enter_days">Enter a whole number of days</string>
+    <string name="date_calc_range_error">The dates must stay within 1900–2100. Reduce the day count or change the anchor.</string>
+    <string name="date_calc_invalid_summary">Check the day count</string>
+</resources>

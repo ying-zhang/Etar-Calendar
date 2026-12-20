@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@+id/bottom_view_month"
+        android:icon="@drawable/outline_calendar_view_month"
+        android:title="@string/month_view" />
+    <item android:id="@+id/bottom_view_week"
+        android:icon="@drawable/outline_calendar_view_week"
+        android:title="@string/week_view" />
+    <item android:id="@+id/bottom_view_day"
+        android:icon="@drawable/outline_calendar_view_day"
+        android:title="@string/calendar_tab_day" />
+    <item android:id="@+id/bottom_view_agenda"
+        android:icon="@drawable/outline_view_agenda"
+        android:title="@string/agenda_view" />
+</menu>

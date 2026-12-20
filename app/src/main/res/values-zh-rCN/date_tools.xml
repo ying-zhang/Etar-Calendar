@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<resources>
+    <string name="date_wheel_year">年</string>
+    <string name="date_wheel_month">月</string>
+    <string name="date_wheel_day">日</string>
+    <string name="date_calc_menu">推算</string>
+    <string name="date_calc_title">日期推算</string>
+    <string name="date_calc_first">日期一</string>
+    <string name="date_calc_second">日期二</string>
+    <string name="date_calc_days">天数</string>
+    <string name="date_calc_day_unit">天</string>
+    <string name="date_calc_forward">向前（将来）</string>
+    <string name="date_calc_backward">向后（过去）</string>
+    <string name="date_calc_anchor">基准</string>
+    <string name="date_calc_anchor_first">固定日期一为基准</string>
+    <string name="date_calc_anchor_second">固定日期二为基准</string>
+    <string name="date_calc_summary">相隔 %1$d 天</string>
+    <string name="date_calc_first_derived">日期二为基准；日期一自动计算。</string>
+    <string name="date_calc_second_derived">日期一为基准；日期二自动计算。</string>
+    <string name="date_calc_days_derived">已根据两个日期计算天数。</string>
+    <string name="date_calc_anchor_first_hint">修改天数时固定日期一。</string>
+    <string name="date_calc_anchor_second_hint">修改天数时固定日期二。</string>
+    <string name="date_calc_help">选择日期会自动将其设为基准，也可点选基准标志切换。方向以日期一到日期二为准。\n\n按自然日计数：同日为 0 天，次日为 1 天。支持 1900–2100 年。</string>
+    <string name="date_calc_enter_days">请输入整数天数</string>
+    <string name="date_calc_range_error">日期须在 1900–2100 年内，请调整天数或基准日期。</string>
+    <string name="date_calc_invalid_summary">请检查天数输入</string>
+</resources>

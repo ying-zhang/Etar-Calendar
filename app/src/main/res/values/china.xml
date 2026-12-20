@@ -1,0 +1,14 @@
+<resources>
+    <string name="calendar_tab_day">Day</string>
+    <string name="china_calendar_title">Chinese lunar calendar and holidays</string>
+    <string name="china_calendar_summary">Holiday and adjusted-workday marks from the available online range.</string>
+    <string name="china_holiday_sources">China holiday data: https://ying-zhang.cn/jiejiari/ (preferred), https://calendars.icloud.com/holidays/cn_zh.ics, and https://api.comm.miui.com/holiday/holiday.jsp; organized by https://github.com/NateScarlet/holiday-cn. Source: https://github.com/ying-zhang/Etar-Calendar, forked from https://github.com/Etar-Group/Etar-Calendar.</string>
+    <string name="calendar_view_selected">%1$s, selected</string>
+    <string name="month_agenda_title">%1$s · Schedule</string>
+    <string name="month_agenda_today">Today · %1$s</string>
+    <string name="month_agenda_loading">Loading schedule…</string>
+    <string name="month_agenda_empty">No events this month</string>
+    <string name="month_agenda_permission">Allow calendar access to see events</string>
+    <string name="chinese_localization_title">Chinese localization and adaptation</string>
+    <string name="chinese_localization_credits">Completed jointly by ying and GPT</string>
+</resources>

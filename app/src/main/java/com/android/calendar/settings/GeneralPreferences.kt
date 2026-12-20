@@ -56,6 +56,7 @@ import com.android.calendar.theme.isSystemInDarkTheme
 import com.android.calendar.timezonepicker.TimeZoneInfo
 import com.android.calendar.timezonepicker.TimeZonePickerDialog
 import com.android.calendar.timezonepicker.TimeZonePickerUtils
+import org.lineageos.china.ChinaHolidayData
 import ws.xsoh.etar.R
 import java.util.TimeZone
 
@@ -98,6 +99,8 @@ class GeneralPreferences : PreferenceFragmentCompat(),
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
         preferenceManager.sharedPreferencesName = SHARED_PREFS_NAME
         setPreferencesFromResource(R.xml.general_preferences, rootKey)
+        findPreference<Preference>("preferences_china_calendar")?.summary =
+                getString(R.string.china_calendar_summary)
     }
 
     override fun onActivityCreated(savedInstanceState: Bundle?) {

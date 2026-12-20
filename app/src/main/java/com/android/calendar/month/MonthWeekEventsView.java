@@ -44,6 +44,7 @@ import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityManager;
 
 import androidx.core.content.ContextCompat;
+import androidx.core.graphics.ColorUtils;
 
 import com.android.calendar.Event;
 import com.android.calendar.LunarUtils;
@@ -143,6 +144,8 @@ public class MonthWeekEventsView extends SimpleWeekView {
     protected int mMonthNumColor;
     protected int mMonthNumOtherColor;
     protected int mMonthNumTodayColor;
+    private static final int CHINA_HOLIDAY_COLOR = Color.rgb(198, 40, 40);
+    private static final int CHINA_MAKEUP_COLOR = Color.rgb(0, 121, 107);
     protected int mMonthEventColor;
     protected int mMonthDeclinedEventColor;
     protected int mMonthDeclinedExtrasColor;
@@ -177,7 +180,9 @@ public class MonthWeekEventsView extends SimpleWeekView {
         setEvents(sortedEvents);
         // The mMinWeekWidth is a hack to prevent the view from trying to
         // generate dna bits before its width has been fixed.
-        createDna(unsortedEvents);
+        if (!Utils.getConfigBool(getContext(), R.bool.show_agenda_with_month)) {
+            createDna(unsortedEvents);
+        }
     }
 
     /**
@@ -457,7 +462,9 @@ public class MonthWeekEventsView extends SimpleWeekView {
         if (mHasToday && mAnimateToday) {
             drawToday(canvas);
         }
-        if (mShowDetailsInMonth) {
+        if (Utils.getConfigBool(getContext(), R.bool.show_agenda_with_month)) {
+            drawCompactEventBars(canvas);
+        } else if (mShowDetailsInMonth) {
             drawEvents(canvas);
         } else {
             if (mDna == null && mUnsortedEvents != null) {
@@ -592,110 +599,162 @@ public class MonthWeekEventsView extends SimpleWeekView {
 
     @Override
     protected void drawWeekNums(Canvas canvas) {
-        int y;
-
-        int i = 0;
-        int offset = -1;
-        int todayIndex = mTodayIndex;
-        int x = 0;
-        int numCount = mNumDays;
+        final boolean compact = Utils.getConfigBool(getContext(), R.bool.show_agenda_with_month);
+        final float density = getResources().getDisplayMetrics().density;
+        final float originalSize = mMonthNumPaint.getTextSize();
+        final Paint.Align originalAlign = mMonthNumPaint.getTextAlign();
+        final float numberHeight = mMonthNumPaint.descent() - mMonthNumPaint.ascent();
+        Paint lunarMeasure = new Paint(mMonthNumPaint);
+        lunarMeasure.setTextSize(mTextSizeLunar * 1.1f);
+        final float lunarHeight = lunarMeasure.descent() - lunarMeasure.ascent();
+        // Reserve a bottom marker band, a lunar chip band, and gaps independently of event count.
+        final float textScale = compact
+                ? Math.min(1f, Math.max(1f, mHeight - 24 * density) / (numberHeight + lunarHeight)) : 1f;
+        final float numberSize = originalSize * textScale;
+        mMonthNumPaint.setTextSize(numberSize);
+        mMonthNumPaint.setTextAlign(Paint.Align.CENTER);
+        final float numberY = compact ? 3 * density - mMonthNumPaint.ascent()
+                : mMonthNumAscentHeight + mTopPaddingMonthNumber;
+        final float lunarCenterY = numberY + mMonthNumPaint.descent() + 3 * density
+                + (lunarHeight * textScale + 6 * density) / 2;
+        int offset = mShowWeekNum ? 1 : 0;
         if (mShowWeekNum) {
-            x = mSidePaddingWeekNumber + mPadding;
-            y = mWeekNumAscentHeight + mTopPaddingWeekNumber;
-            canvas.drawText(mDayNumbers[0], x, y, mWeekNumPaint);
-            numCount++;
-            i++;
-            todayIndex++;
-            offset++;
-
+            canvas.drawText(mDayNumbers[0], mSidePaddingWeekNumber + mPadding,
+                    mWeekNumAscentHeight + mTopPaddingWeekNumber, mWeekNumPaint);
         }
-
-        y = mMonthNumAscentHeight + mTopPaddingMonthNumber;
-
-        boolean isFocusMonth = mFocusDay[i];
-        boolean isBold = false;
-        mMonthNumPaint.setColor(isFocusMonth ? mMonthNumColor : mMonthNumOtherColor);
-
-        // Get the julian monday used to show the lunar info.
-        int julianMonday = Utils.getJulianMondayFromWeeksSinceEpoch(mWeek);
-        Time time = new Time(mTimeZone);
-        time.setJulianDay(julianMonday);
-
-        for (; i < numCount; i++) {
-            if (mHasToday && todayIndex == i) {
-                mMonthNumPaint.setColor(mMonthNumTodayColor);
-                mMonthNumPaint.setFakeBoldText(isBold = true);
-                if (i + 1 < numCount) {
-                    // Make sure the color will be set back on the next
-                    // iteration
-                    isFocusMonth = !mFocusDay[i + 1];
-                }
-            } else if (mFocusDay[i] != isFocusMonth) {
-                isFocusMonth = mFocusDay[i];
-                mMonthNumPaint.setColor(isFocusMonth ? mMonthNumColor : mMonthNumOtherColor);
+        final boolean dark = ColorUtils.calculateLuminance(mMonthBGFocusMonthColor) < 0.5;
+        final int holidayColor = dark ? Color.rgb(255, 138, 128) : CHINA_HOLIDAY_COLOR;
+        final int makeupColor = dark ? Color.rgb(100, 224, 203) : CHINA_MAKEUP_COLOR;
+        for (int day = 0; day < mNumDays; day++) {
+            int index = day + offset;
+            Time date = new Time(mTimeZone);
+            date.setJulianDay(mFirstJulianDay + day);
+            java.time.LocalDate localDate = java.time.LocalDate.of(
+                    date.getYear(), date.getMonth() + 1, date.getDay());
+            org.lineageos.china.ChinaHolidayData.DayInfo holiday =
+                    org.lineageos.china.ChinaHolidayData.get(localDate);
+            boolean today = mHasToday && mTodayIndex == day;
+            float centerX = (computeDayLeftPosition(day) + computeDayLeftPosition(day + 1)) / 2f;
+            float width = computeDayLeftPosition(day + 1) - computeDayLeftPosition(day);
+            int color = mFocusDay[index] ? mMonthNumColor : mMonthNumOtherColor;
+            if (holiday != null) color = holiday.dayOff ? holidayColor : makeupColor;
+            else if (mFocusDay[index] && (date.getWeekDay() == Time.SATURDAY
+                    || date.getWeekDay() == Time.SUNDAY)) {
+                color = dark ? Color.rgb(130, 177, 255) : Color.rgb(25, 87, 190);
             }
-            x = computeDayLeftPosition(i - offset) - (mSidePaddingMonthNumber);
-            canvas.drawText(mDayNumbers[i], x, y, mMonthNumPaint);
-            if (isBold) {
-                mMonthNumPaint.setFakeBoldText(isBold = false);
+            if (today) color = mMonthNumTodayColor;
+            mMonthNumPaint.setTextSize(numberSize);
+            mMonthNumPaint.setFakeBoldText(today);
+            mMonthNumPaint.setColor(color);
+            canvas.drawText(mDayNumbers[index], centerX, numberY, mMonthNumPaint);
+            mMonthNumPaint.setFakeBoldText(false);
+            if (holiday != null) drawChinaDayBadge(canvas, day, holiday.dayOff);
+            if (!LunarUtils.showLunar(getContext())) continue;
+            org.lineageos.china.ChinaLunarDate lunar = LunarUtils.getDateInfo(localDate);
+            String label = lunar.isMonthStart ? lunar.shortLabel : LunarUtils.get(getContext(),
+                    date.getYear(), date.getMonth(), date.getDay(),
+                    LunarUtils.FORMAT_LUNAR_SHORT | LunarUtils.FORMAT_MULTI_FESTIVAL, false, null);
+            if (TextUtils.isEmpty(label)) continue;
+            label = label.replace("·休", "").replace("·班", "");
+            mMonthNumPaint.setTextSize(mTextSizeLunar * textScale * (lunar.isMonthStart ? 1.1f : 1f));
+            mMonthNumPaint.setFakeBoldText(lunar.isMonthStart);
+            float paddingX = lunar.isMonthStart ? 6 * density : 0;
+            float labelWidth = mMonthNumPaint.measureText(label);
+            float available = Math.max(1, width - 8 * density - 2 * paddingX);
+            if (labelWidth > available) {
+                mMonthNumPaint.setTextSize(mMonthNumPaint.getTextSize() * available / labelWidth);
             }
+            Paint.FontMetrics metrics = mMonthNumPaint.getFontMetrics();
+            float baseline = compact ? lunarCenterY - (metrics.ascent + metrics.descent) / 2
+                    : numberY + mMonthNumHeight + mLunarPaddingLunar;
+            int lunarColor = holiday != null ? (holiday.dayOff ? holidayColor : makeupColor)
+                    : ColorUtils.setAlphaComponent(color, 190);
+            if (lunar.isMonthStart) {
+                int background = holiday == null ? ContextCompat.getColor(getContext(),
+                        DynamicThemeKt.getColorId(DynamicThemeKt.getPrimaryColor(getContext())))
+                        : (holiday.dayOff ? CHINA_HOLIDAY_COLOR : CHINA_MAKEUP_COLOR);
+                if (dark && holiday == null) background = ColorUtils.blendARGB(background, Color.WHITE, 0.25f);
+                Paint chip = new Paint(Paint.ANTI_ALIAS_FLAG);
+                chip.setColor(background);
+                float halfWidth = mMonthNumPaint.measureText(label) / 2 + paddingX;
+                canvas.drawRoundRect(centerX - halfWidth, baseline + metrics.ascent - 3 * density,
+                        centerX + halfWidth, baseline + metrics.descent + 3 * density,
+                        5 * density, 5 * density, chip);
+                lunarColor = ColorUtils.calculateContrast(Color.WHITE, background) >= 4.5
+                        ? Color.WHITE : Color.BLACK;
+            }
+            mMonthNumPaint.setColor(lunarColor);
+            canvas.drawText(label, centerX, baseline, mMonthNumPaint);
+            mMonthNumPaint.setFakeBoldText(false);
+        }
+        mMonthNumPaint.setTextSize(originalSize);
+        mMonthNumPaint.setTextAlign(originalAlign);
+    }
 
-            if (LunarUtils.showLunar(getContext())) {
-                // adjust the year and month
-                int year = time.getYear();
-                int month = time.getMonth();
-                int julianMondayDay = time.getDay();
-                int monthDay = Integer.parseInt(mDayNumbers[i]);
-                if (monthDay != julianMondayDay) {
-                    int offsetDay = monthDay - julianMondayDay;
-                    if (offsetDay > 6) {
-                        month = month - 1;
-                        if (month < 0) {
-                            month = 11;
-                            year = year - 1;
-                        }
-                    } else if (offsetDay < -6) {
-                        month = month + 1;
-                        if (month > 11) {
-                            month = 0;
-                            year = year + 1;
-                        }
-                    }
-                }
-
-                ArrayList<String> infos = new ArrayList<String>();
-                LunarUtils.get(getContext(), year, month, monthDay,
-                        LunarUtils.FORMAT_LUNAR_SHORT | LunarUtils.FORMAT_MULTI_FESTIVAL, false,
-                        infos);
-                if (infos.size() > 0) {
-                    float originalTextSize = mMonthNumPaint.getTextSize();
-                    mMonthNumPaint.setTextSize(mTextSizeLunar);
-                    Resources res = getResources();
-                    int mOrientation = res.getConfiguration().orientation;
-
-                    int num = 0;
-                    for (int index = 0; index < infos.size(); index++) {
-                        String info = infos.get(index);
-                        if (TextUtils.isEmpty(info)) continue;
-
-                        int infoX = 0;
-                        int infoY = 0;
-                        if (mOrientation == Configuration.ORIENTATION_LANDSCAPE) {
-                            infoX = x - mMonthNumHeight - mTopPaddingMonthNumber;
-                            infoY = y + (mMonthNumHeight + mLunarPaddingLunar) * num;
-                        } else {
-                            infoX = x;
-                            infoY = y + (mMonthNumHeight + mLunarPaddingLunar) * (num + 1);
-                        }
-                        canvas.drawText(info, infoX, infoY, mMonthNumPaint);
-                        num = num + 1;
-                    }
-
-                    // restore the text size.
-                    mMonthNumPaint.setTextSize(originalTextSize);
-                }
+    private void drawCompactEventBars(Canvas canvas) {
+        if (mEvents == null) return;
+        final float density = getResources().getDisplayMetrics().density;
+        final Paint barPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        final float centerY = mHeight - 5 * density;
+        final float halfHeight = 2 * density;
+        final float gap = 3 * density;
+        for (int day = 0; day < Math.min(mNumDays, mEvents.size()); day++) {
+            ArrayList<Event> events = mEvents.get(day);
+            int count = Math.min(3, events.size());
+            if (count == 0) continue;
+            ArrayList<Integer> colors = new ArrayList<>(count);
+            // Prefer distinct source colors, without inventing a different color for same-source events.
+            for (Event event : events) {
+                if (!colors.contains(event.color)) colors.add(event.color);
+                if (colors.size() == count) break;
+            }
+            for (Event event : events) {
+                if (colors.size() == count) break;
+                colors.add(event.color);
+            }
+            float left = computeDayLeftPosition(day);
+            float right = computeDayLeftPosition(day + 1);
+            float totalWidth = Math.min(24 * density, right - left - 8 * density);
+            float segmentWidth = (totalWidth - gap * (count - 1)) / count;
+            float start = (left + right - totalWidth) / 2;
+            for (int i = 0; i < count; i++) {
+                barPaint.setColor(colors.get(i));
+                float x = start + i * (segmentWidth + gap);
+                canvas.drawRoundRect(x, centerY - halfHeight, x + segmentWidth,
+                        centerY + halfHeight, halfHeight, halfHeight, barPaint);
             }
         }
+    }
+
+    private void drawChinaDayBadge(Canvas canvas, int dayIndex, boolean dayOff) {
+        final float scale = getResources().getDisplayMetrics().density;
+        final float left = computeDayLeftPosition(dayIndex) + 2 * scale;
+        final float width = 14 * scale;
+        final float height = 12 * scale;
+        final float top = 2 * scale;
+        final float bottom = top + height;
+        final Paint.Style oldStyle = mMonthNumPaint.getStyle();
+        final Paint.Align oldAlign = mMonthNumPaint.getTextAlign();
+        final float oldSize = mMonthNumPaint.getTextSize();
+        final int oldColor = mMonthNumPaint.getColor();
+        final boolean oldBold = mMonthNumPaint.isFakeBoldText();
+        mMonthNumPaint.setStyle(Paint.Style.FILL);
+        mMonthNumPaint.setColor(dayOff ? CHINA_HOLIDAY_COLOR : CHINA_MAKEUP_COLOR);
+        canvas.drawRoundRect(left, top, left + width, bottom, 4 * scale, 4 * scale,
+                mMonthNumPaint);
+        mMonthNumPaint.setColor(Color.WHITE);
+        mMonthNumPaint.setTextSize(8 * scale);
+        mMonthNumPaint.setTextAlign(Paint.Align.CENTER);
+        mMonthNumPaint.setFakeBoldText(true);
+        Paint.FontMetrics metrics = mMonthNumPaint.getFontMetrics();
+        canvas.drawText(dayOff ? "休" : "班", left + width / 2,
+                (top + bottom - metrics.ascent - metrics.descent) / 2,
+                mMonthNumPaint);
+        mMonthNumPaint.setStyle(oldStyle);
+        mMonthNumPaint.setTextAlign(oldAlign);
+        mMonthNumPaint.setTextSize(oldSize);
+        mMonthNumPaint.setColor(oldColor);
+        mMonthNumPaint.setFakeBoldText(oldBold);
     }
 
     protected void drawEvents(Canvas canvas) {

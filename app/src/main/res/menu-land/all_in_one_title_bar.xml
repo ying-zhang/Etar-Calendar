@@ -20,7 +20,7 @@
     <item
         android:id="@+id/action_today"
         android:alphabeticShortcut="t"
-        android:icon="@drawable/today_icon"
+        android:icon="@drawable/today_return_icon"
         android:title="@string/goto_today"
         app:showAsAction="withText|ifRoom" />
     <item
@@ -33,6 +33,9 @@
         android:id="@+id/action_goto"
         android:alphabeticShortcut="g"
         android:title="@string/goto_date"
+        app:showAsAction="never" />
+    <item android:id="@+id/action_date_calculation"
+        android:title="@string/date_calc_menu" android:orderInCategory="2"
         app:showAsAction="never" />
     <item
         android:id="@+id/action_refresh"
@@ -47,19 +50,8 @@
         app:actionViewClass="androidx.appcompat.widget.SearchView"
         app:showAsAction="never|collapseActionView" />
     <item
-        android:id="@+id/action_import"
-        android:alphabeticShortcut="i"
-        android:title="@string/cal_import_menu_title"
-        app:showAsAction="never" />
-    <item
         android:id="@+id/action_hide_controls"
         android:alphabeticShortcut="h"
         android:title="@string/hide_controls"
-        app:showAsAction="never" />
-    <item
-        android:id="@+id/action_view_settings"
-        android:alphabeticShortcut="v"
-        android:title="@string/view_settings"
-        android:orderInCategory="8"
         app:showAsAction="never" />
 </menu>

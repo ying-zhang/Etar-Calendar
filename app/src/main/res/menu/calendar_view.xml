@@ -22,18 +22,22 @@
 
     </group>
     <group android:id="@+id/navigation_subheader" android:checkableBehavior="none">
+        <item android:id="@+id/action_goto"
+            android:icon="@drawable/ic_baseline_calendar_today" android:title="@string/goto_date" />
+        <item android:id="@+id/action_search"
+            android:icon="@drawable/ic_menu_search" android:title="@string/search" />
+        <item android:id="@+id/action_date_calculation"
+            android:icon="@drawable/outline_calendar_view_month" android:title="@string/date_calc_menu" />
         <item
             android:id="@+id/action_settings"
             android:alphabeticShortcut="s"
-            android:orderInCategory="100"
             android:icon="@drawable/outline_settings"
             android:title="@string/menu_preferences" />
 
         <item
             android:id="@+id/action_about"
-            android:orderInCategory="100"
             android:icon="@drawable/ic_info_outline"
-            android:title="@string/preferences_menu_about" />
+            android:title="@string/preferences_menu_about_lineage" />
 
     </group>
 </menu>

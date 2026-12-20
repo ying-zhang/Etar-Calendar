@@ -348,6 +348,14 @@ public class DayView extends View implements View.OnCreateContextMenuListener,
     private final Paint mPaint = new Paint();
     private final Paint mEventTextPaint = new Paint();
     private final Paint mSelectionPaint = new Paint();
+    // The multi-day header has two independent rows; never reuse event/grid paint metrics.
+    private final Paint mWeekHeaderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private float mWeekdayHeaderTextSize;
+    private float mWeekDateHeaderTextSize;
+    private float mWeekLunarHeaderTextSize;
+    private float mWeekdayHeaderBaseline;
+    private float mWeekDateHeaderBaseline;
+
     private float[] mLines;
 
     private int mFirstDayOfWeek; // First day of the week
@@ -528,15 +536,15 @@ public class DayView extends View implements View.OnCreateContextMenuListener,
     /**
      * The height of the day names/numbers
      */
-    private static int DAY_HEADER_HEIGHT = 45;
+    private int mDayHeaderHeight = 45;
     /**
      * The height of the day names/numbers for multi-day views
      */
-    private static int MULTI_DAY_HEADER_HEIGHT = DAY_HEADER_HEIGHT;
+    private static int MULTI_DAY_HEADER_HEIGHT = 45;
     /**
      * The height of the day names/numbers when viewing a single day
      */
-    private static int ONE_DAY_HEADER_HEIGHT = DAY_HEADER_HEIGHT;
+    private static int ONE_DAY_HEADER_HEIGHT = 45;
     /**
      * Max of all day events in a given day in this view.
      */
@@ -723,7 +731,6 @@ public class DayView extends View implements View.OnCreateContextMenuListener,
                 MIN_Y_SPAN *= mScale;
                 MAX_CELL_HEIGHT *= mScale;
                 DEFAULT_CELL_HEIGHT *= mScale;
-                DAY_HEADER_HEIGHT *= mScale;
                 DAY_HEADER_RIGHT_MARGIN *= mScale;
                 DAY_HEADER_ONE_DAY_LEFT_MARGIN *= mScale;
                 DAY_HEADER_ONE_DAY_RIGHT_MARGIN *= mScale;
@@ -758,10 +765,7 @@ public class DayView extends View implements View.OnCreateContextMenuListener,
         mAnimateDayEventHeight = (int) MIN_UNEXPANDED_ALLDAY_EVENT_HEIGHT;
 
         HOURS_MARGIN = HOURS_LEFT_MARGIN + HOURS_RIGHT_MARGIN;
-        DAY_HEADER_HEIGHT = mNumDays == 1 ? ONE_DAY_HEADER_HEIGHT : MULTI_DAY_HEADER_HEIGHT;
-        if (LunarUtils.showLunar(mContext) && mNumDays != 1) {
-            DAY_HEADER_HEIGHT = (int) (DAY_HEADER_HEIGHT + DAY_HEADER_FONT_SIZE + 2);
-        }
+        mDayHeaderHeight = mNumDays == 1 ? ONE_DAY_HEADER_HEIGHT : measureWeekHeader();
 
         mCurrentTimeLine = ResourcesCompat.getDrawable(mResources, R.drawable.timeline_indicator_holo_light, null);
         mCurrentTimeAnimateLine = ResourcesCompat.getDrawable(mResources, R.drawable.timeline_indicator_activated_holo_light, null);
@@ -1282,10 +1286,10 @@ public class DayView extends View implements View.OnCreateContextMenuListener,
         int maxAllDayEvents = mMaxAlldayEvents;
 
         // Calculate mAllDayHeight
-        mFirstCell = DAY_HEADER_HEIGHT;
+        mFirstCell = mDayHeaderHeight;
         int allDayHeight = 0;
         if (maxAllDayEvents > 0) {
-            int maxAllAllDayHeight = height - DAY_HEADER_HEIGHT - MIN_HOURS_HEIGHT;
+            int maxAllAllDayHeight = height - mDayHeaderHeight - MIN_HOURS_HEIGHT;
             // If there is at most one all-day event per day, then use less
             // space (but more than the space for a single event).
             if (maxAllDayEvents == 1) {
@@ -1317,7 +1321,7 @@ public class DayView extends View implements View.OnCreateContextMenuListener,
                     }
                 }
             }
-            mFirstCell = DAY_HEADER_HEIGHT + allDayHeight + ALLDAY_TOP_MARGIN;
+            mFirstCell = mDayHeaderHeight + allDayHeight + ALLDAY_TOP_MARGIN;
         } else {
             mSelectionAllday = false;
         }
@@ -2191,7 +2195,7 @@ public class DayView extends View implements View.OnCreateContextMenuListener,
         }
         canvas.save();
 
-        float yTranslate = -mViewStartY + DAY_HEADER_HEIGHT + mAlldayHeight;
+        float yTranslate = -mViewStartY + mDayHeaderHeight + mAlldayHeight;
         // offset canvas by the current drag and header position
         canvas.translate(-mViewStartX, yTranslate);
         // clip to everything below the allDay area
@@ -2245,14 +2249,14 @@ public class DayView extends View implements View.OnCreateContextMenuListener,
 
         // Draw overscroll glow
         if (!mEdgeEffectTop.isFinished()) {
-            if (DAY_HEADER_HEIGHT != 0) {
-                canvas.translate(0, DAY_HEADER_HEIGHT);
+            if (mDayHeaderHeight != 0) {
+                canvas.translate(0, mDayHeaderHeight);
             }
             if (mEdgeEffectTop.draw(canvas)) {
                 invalidate();
             }
-            if (DAY_HEADER_HEIGHT != 0) {
-                canvas.translate(0, -DAY_HEADER_HEIGHT);
+            if (mDayHeaderHeight != 0) {
+                canvas.translate(0, -mDayHeaderHeight);
             }
         }
         if (!mEdgeEffectBottom.isFinished()) {
@@ -2321,14 +2325,14 @@ public class DayView extends View implements View.OnCreateContextMenuListener,
         if (mFutureBgColor != 0) {
             // First, color the labels area light gray
             r.top = 0;
-            r.bottom = DAY_HEADER_HEIGHT;
+            r.bottom = mDayHeaderHeight;
             r.left = 0;
             r.right = mViewWidth;
             p.setColor(mBgColor);
             p.setStyle(Style.FILL);
             canvas.drawRect(r, p);
             // and the area that says All day
-            r.top = DAY_HEADER_HEIGHT;
+            r.top = mDayHeaderHeight;
             r.bottom = mFirstCell - 1;
             r.left = 0;
             r.right = mHoursWidth;
@@ -2359,7 +2363,7 @@ public class DayView extends View implements View.OnCreateContextMenuListener,
 
         if (mSelectionAllday && mSelectionMode != SELECTION_HIDDEN) {
             // Draw the selection highlight on the selected all-day area
-            mRect.top = DAY_HEADER_HEIGHT + 1;
+            mRect.top = mDayHeaderHeight + 1;
             mRect.bottom = mRect.top + mAlldayHeight + ALLDAY_TOP_MARGIN - 2;
             int daynum = mSelectionDay - mFirstJulianDay;
             mRect.left = computeDayLeftPosition(daynum) + 1;
@@ -2373,7 +2377,7 @@ public class DayView extends View implements View.OnCreateContextMenuListener,
         // Draw the horizontal day background banner
         // p.setColor(mCalendarDateBannerBackground);
         // r.top = 0;
-        // r.bottom = DAY_HEADER_HEIGHT;
+        // r.bottom = mDayHeaderHeight;
         // r.left = 0;
         // r.right = mHoursWidth + mNumDays * (mCellWidth + DAY_GAP);
         // canvas.drawRect(r, p);
@@ -2547,10 +2551,86 @@ public class DayView extends View implements View.OnCreateContextMenuListener,
         p.setAntiAlias(true);
     }
 
+    private int measureWeekHeader() {
+        mWeekdayHeaderTextSize = mResources.getDimension(R.dimen.day_label_text_size);
+        mWeekDateHeaderTextSize = mResources.getDimension(R.dimen.date_header_text_size);
+        mWeekLunarHeaderTextSize = mResources.getDimension(R.dimen.week_header_lunar_text_size);
+        float topPadding = mResources.getDimension(R.dimen.week_header_top_padding);
+        float rowGap = mResources.getDimension(R.dimen.week_header_row_gap);
+        float bottomPadding = mResources.getDimension(R.dimen.week_header_bottom_padding);
+        mWeekHeaderPaint.setTypeface(Typeface.DEFAULT);
+        mWeekHeaderPaint.setTextSize(mWeekdayHeaderTextSize);
+        Paint.FontMetrics weekdayMetrics = mWeekHeaderPaint.getFontMetrics();
+        mWeekHeaderPaint.setTextSize(mWeekDateHeaderTextSize);
+        mWeekHeaderPaint.setTypeface(Typeface.DEFAULT_BOLD);
+        Paint.FontMetrics dateMetrics = mWeekHeaderPaint.getFontMetrics();
+        mWeekHeaderPaint.setTextSize(mWeekLunarHeaderTextSize);
+        mWeekHeaderPaint.setTypeface(Typeface.DEFAULT);
+        Paint.FontMetrics lunarMetrics = mWeekHeaderPaint.getFontMetrics();
+        mWeekdayHeaderBaseline = topPadding - weekdayMetrics.top;
+        // Date and lunar text share a baseline, but their entire glyph bounds fit below row one.
+        mWeekDateHeaderBaseline = mWeekdayHeaderBaseline + weekdayMetrics.bottom + rowGap
+                - Math.min(dateMetrics.top, lunarMetrics.top);
+        float contentHeight = mWeekDateHeaderBaseline
+                + Math.max(dateMetrics.bottom, lunarMetrics.bottom) + bottomPadding;
+        return Math.max(MULTI_DAY_HEADER_HEIGHT, (int) Math.ceil(contentHeight));
+    }
+
+    private void drawWeekDayHeader(String weekday, int day, int julianDay, Canvas canvas,
+            int color) {
+        Paint textPaint = mWeekHeaderPaint;
+        float sidePadding = 2 * mResources.getDisplayMetrics().density;
+        float left = computeDayLeftPosition(day);
+        float right = computeDayLeftPosition(day + 1);
+        float center = (left + right) / 2;
+        float availableWidth = Math.max(1, right - left - 2 * sidePadding);
+        int save = canvas.save();
+        canvas.clipRect(left, 0, right, mDayHeaderHeight);
+
+        textPaint.setTextAlign(Align.CENTER);
+        textPaint.setTypeface(Typeface.DEFAULT);
+        textPaint.setColor(color);
+        textPaint.setTextSize(mWeekdayHeaderTextSize);
+        float weekdayWidth = textPaint.measureText(weekday);
+        if (weekdayWidth > availableWidth) {
+            textPaint.setTextSize(mWeekdayHeaderTextSize * availableWidth / weekdayWidth);
+        }
+        canvas.drawText(weekday, center, mWeekdayHeaderBaseline, textPaint);
+
+        Time date = new Time(mBaseDate.getTimezone());
+        date.setJulianDay(julianDay);
+        String dateLabel = String.valueOf(date.getDay());
+        String lunar = LunarUtils.showLunar(mContext)
+                ? LunarUtils.get(mContext, date.getYear(), date.getMonth(), date.getDay(),
+                        LunarUtils.FORMAT_LUNAR_SHORT, true, null) : null;
+        String lunarLabel = TextUtils.isEmpty(lunar) ? "" : "/" + lunar;
+        boolean today = julianDay == mTodayJulianDay;
+        textPaint.setTypeface(today ? mBold : Typeface.DEFAULT);
+        textPaint.setTextSize(mWeekDateHeaderTextSize);
+        float dateWidth = textPaint.measureText(dateLabel);
+        textPaint.setTypeface(Typeface.DEFAULT);
+        textPaint.setTextSize(mWeekLunarHeaderTextSize);
+        float lunarWidth = textPaint.measureText(lunarLabel);
+        float fit = Math.min(1, availableWidth / Math.max(1, dateWidth + lunarWidth));
+        float x = center - (dateWidth + lunarWidth) * fit / 2;
+
+        textPaint.setTextAlign(Align.LEFT);
+        textPaint.setColor(today ? mWeek_todayColor : color);
+        textPaint.setTypeface(today ? mBold : Typeface.DEFAULT);
+        textPaint.setTextSize(mWeekDateHeaderTextSize * fit);
+        canvas.drawText(dateLabel, x, mWeekDateHeaderBaseline, textPaint);
+        textPaint.setTypeface(Typeface.DEFAULT);
+        textPaint.setTextSize(mWeekLunarHeaderTextSize * fit);
+        int originalAlpha = textPaint.getAlpha();
+        textPaint.setAlpha(Math.round(originalAlpha * 0.78f));
+        canvas.drawText(lunarLabel, x + dateWidth * fit, mWeekDateHeaderBaseline, textPaint);
+        textPaint.setAlpha(originalAlpha);
+        canvas.restoreToCount(save);
+    }
+
     private void drawDayHeader(String dayStr, int day, int cell, Canvas canvas, Paint p) {
         int dateNum = mFirstVisibleDate + day;
         int x;
-        int color = p.getColor();
         if (dateNum > mMonthLength) {
             dateNum -= mMonthLength;
         }
@@ -2560,47 +2640,7 @@ public class DayView extends View implements View.OnCreateContextMenuListener,
         // Draw day of the month
         String dateNumStr = String.valueOf(dateNum);
         if (mNumDays > 1) {
-            float y = -1;
-            if (LunarUtils.showLunar(mContext)) {
-                y = DAY_HEADER_HEIGHT - DAY_HEADER_BOTTOM_MARGIN - DATE_HEADER_FONT_SIZE - 2;
-            } else {
-                y = DAY_HEADER_HEIGHT - DAY_HEADER_BOTTOM_MARGIN;
-            }
-            // Draw day of the month
-            x = computeDayLeftPosition(day) + DAY_HEADER_RIGHT_MARGIN;
-            p.setTextAlign(Align.LEFT);
-            p.setTextSize(DATE_HEADER_FONT_SIZE);
-
-            p.setTypeface(todayIndex == day ? mBold : Typeface.DEFAULT);
-            p.setColor(todayIndex == day? mWeek_todayColor : color);
-            canvas.drawText(dateNumStr, x, y, p);
-
-            // Draw day of the week
-            y -= DATE_HEADER_FONT_SIZE;
-            p.setTextSize(DAY_HEADER_FONT_SIZE);
-            p.setTypeface(Typeface.DEFAULT);
-            canvas.drawText(dayStr, x, y, p);
-
-            // To show the lunar info.
-            if (LunarUtils.showLunar(mContext)) {
-                // adjust the year and month
-                int month = mBaseDate.getMonth();
-                int year = mBaseDate.getYear();
-                if (dateNum > mMonthLength || dateNum < mFirstVisibleDate) {
-                    month = month + 1;
-                    if (month > 11) {
-                        month = 0;
-                        year = year + 1;
-                    }
-                }
-
-                String lunarInfo = LunarUtils.get(mContext, year, month, dateNum,
-                        LunarUtils.FORMAT_LUNAR_SHORT | LunarUtils.FORMAT_ONE_FESTIVAL,
-                        false, null);
-                if (!TextUtils.isEmpty(lunarInfo)) {
-                    canvas.drawText(lunarInfo, x, y + DAY_HEADER_FONT_SIZE + 2, p);
-                }
-            }
+            drawWeekDayHeader(dayStr, day, cell, canvas, p.getColor());
         } else {
             float y = ONE_DAY_HEADER_HEIGHT - DAY_HEADER_ONE_DAY_BOTTOM_MARGIN;
             p.setTextAlign(Align.LEFT);
@@ -2904,7 +2944,7 @@ public class DayView extends View implements View.OnCreateContextMenuListener,
         p.setTextAlign(Paint.Align.LEFT);
         Paint eventTextPaint = mEventTextPaint;
 
-        final float startY = DAY_HEADER_HEIGHT;
+        final float startY = mDayHeaderHeight;
         final float stopY = startY + mAlldayHeight + ALLDAY_TOP_MARGIN;
         float x = 0;
         int linesIndex = 0;
@@ -2930,7 +2970,7 @@ public class DayView extends View implements View.OnCreateContextMenuListener,
         canvas.drawLines(mLines, 0, linesIndex, p);
         p.setStyle(Style.FILL);
 
-        int y = DAY_HEADER_HEIGHT + ALLDAY_TOP_MARGIN;
+        int y = mDayHeaderHeight + ALLDAY_TOP_MARGIN;
         int lastDay = firstDay + numDays - 1;
         final ArrayList<Event> events = mAllDayEvents;
         int numEvents = events.size();
@@ -2941,7 +2981,7 @@ public class DayView extends View implements View.OnCreateContextMenuListener,
         // max number of events being drawn in one day of the allday area
         float numRectangles = mMaxAlldayEvents;
         // Where to cut off drawn allday events
-        int allDayEventClip = DAY_HEADER_HEIGHT + mAlldayHeight + ALLDAY_TOP_MARGIN;
+        int allDayEventClip = mDayHeaderHeight + mAlldayHeight + ALLDAY_TOP_MARGIN;
         // The number of events that weren't drawn in each day
         mSkippedAlldayEvents = new int[numDays];
         if (mMaxAlldayEvents > mMaxUnexpandedAlldayEventCount && !mShowAllAllDayEvents &&
@@ -2954,7 +2994,7 @@ public class DayView extends View implements View.OnCreateContextMenuListener,
             hasMoreEvents = true;
         } else if (mAnimateDayHeight != 0) {
             // clip at the end of the animating space
-            allDayEventClip = DAY_HEADER_HEIGHT + mAnimateDayHeight + ALLDAY_TOP_MARGIN;
+            allDayEventClip = mDayHeaderHeight + mAnimateDayHeight + ALLDAY_TOP_MARGIN;
         }
 
         int alpha = eventTextPaint.getAlpha();
@@ -3069,7 +3109,7 @@ public class DayView extends View implements View.OnCreateContextMenuListener,
     protected void drawMoreAlldayEvents(Canvas canvas, int remainingEvents, int day, Paint p) {
         int x = computeDayLeftPosition(day) + EVENT_ALL_DAY_TEXT_LEFT_MARGIN;
         int y = (int) (mAlldayHeight - .5f * MIN_UNEXPANDED_ALLDAY_EVENT_HEIGHT - .5f
-                * EVENT_SQUARE_WIDTH + DAY_HEADER_HEIGHT + ALLDAY_TOP_MARGIN);
+                * EVENT_SQUARE_WIDTH + mDayHeaderHeight + ALLDAY_TOP_MARGIN);
         Rect r = mRect;
         r.top = y;
         r.left = x;
@@ -3165,7 +3205,7 @@ public class DayView extends View implements View.OnCreateContextMenuListener,
         int numEvents = events.size();
         EventGeometry geometry = mEventGeometry;
 
-        final int viewEndY = mViewStartY + mViewHeight - DAY_HEADER_HEIGHT - mAlldayHeight;
+        final int viewEndY = mViewStartY + mViewHeight - mDayHeaderHeight - mAlldayHeight;
 
         int alpha = eventTextPaint.getAlpha();
         eventTextPaint.setAlpha(mEventsAlpha);
@@ -3216,7 +3256,7 @@ public class DayView extends View implements View.OnCreateContextMenuListener,
             StaticLayout layout = getEventLayout(mLayouts, i, event, eventTextPaint, r);
             // TODO: not sure why we are 4 pixels off
             drawEventText(layout, r, canvas, mViewStartY + 4, mViewStartY + mViewHeight
-                    - DAY_HEADER_HEIGHT - mAlldayHeight, false);
+                    - mDayHeaderHeight - mAlldayHeight, false);
         }
         eventTextPaint.setAlpha(alpha);
 
@@ -3855,7 +3895,7 @@ public class DayView extends View implements View.OnCreateContextMenuListener,
             return;
         }
         if (mShowAllAllDayEvents) {
-            int maxADHeight = mViewHeight - DAY_HEADER_HEIGHT - MIN_HOURS_HEIGHT;
+            int maxADHeight = mViewHeight - mDayHeaderHeight - MIN_HOURS_HEIGHT;
             maxADHeight = Math.min(maxADHeight,
                     (int)(mMaxAlldayEvents * MIN_UNEXPANDED_ALLDAY_EVENT_HEIGHT));
             mAnimateDayEventHeight = maxADHeight / mMaxAlldayEvents;
@@ -3867,7 +3907,7 @@ public class DayView extends View implements View.OnCreateContextMenuListener,
     // Sets up an animator for changing the height of allday events
     private ObjectAnimator getAllDayEventAnimator() {
         // First calculate the absolute max height
-        int maxADHeight = mViewHeight - DAY_HEADER_HEIGHT - MIN_HOURS_HEIGHT;
+        int maxADHeight = mViewHeight - mDayHeaderHeight - MIN_HOURS_HEIGHT;
         // Now expand to fit but not beyond the absolute max
         maxADHeight =
                 Math.min(maxADHeight, (int)(mMaxAlldayEvents * MIN_UNEXPANDED_ALLDAY_EVENT_HEIGHT));
@@ -3891,7 +3931,7 @@ public class DayView extends View implements View.OnCreateContextMenuListener,
     // Sets up an animator for changing the height of the allday area
     private ObjectAnimator getAllDayAnimator() {
         // Calculate the absolute max height
-        int maxADHeight = mViewHeight - DAY_HEADER_HEIGHT - MIN_HOURS_HEIGHT;
+        int maxADHeight = mViewHeight - mDayHeaderHeight - MIN_HOURS_HEIGHT;
         // Find the desired height but don't exceed abs max
         maxADHeight =
                 Math.min(maxADHeight, (int)(mMaxAlldayEvents * MIN_UNEXPANDED_ALLDAY_EVENT_HEIGHT));
@@ -3953,7 +3993,7 @@ public class DayView extends View implements View.OnCreateContextMenuListener,
         if (mMaxAlldayEvents > mMaxUnexpandedAlldayEventCount) {
             // check if the tap was in the allday expansion area
             int bottom = mFirstCell;
-            if((x < mHoursWidth && y > DAY_HEADER_HEIGHT && y < DAY_HEADER_HEIGHT + mAlldayHeight)
+            if((x < mHoursWidth && y > mDayHeaderHeight && y < mDayHeaderHeight + mAlldayHeight)
                     || (!mShowAllAllDayEvents && mAnimateDayHeight == 0 && y < bottom &&
                             y >= bottom - MIN_UNEXPANDED_ALLDAY_EVENT_HEIGHT)) {
                 doExpandAllDayClick();
@@ -3963,7 +4003,7 @@ public class DayView extends View implements View.OnCreateContextMenuListener,
 
         boolean validPosition = setSelectionFromPosition(x, y, false);
         if (!validPosition) {
-            if (y < DAY_HEADER_HEIGHT) {
+            if (y < mDayHeaderHeight) {
                 Time selectedTime = new Time();
                 selectedTime.set(mBaseDate);
                 selectedTime.setJulianDay(mSelectionDay);
@@ -4073,7 +4113,7 @@ public class DayView extends View implements View.OnCreateContextMenuListener,
         final float focusY = getAverageY(e2);
         if (mRecalCenterHour) {
             // Calculate the hour that correspond to the average of the Y touch points
-            mGestureCenterHour = (mViewStartY + focusY - DAY_HEADER_HEIGHT - mAlldayHeight)
+            mGestureCenterHour = (mViewStartY + focusY - mDayHeaderHeight - mAlldayHeight)
                     / (mCellHeight + DAY_GAP);
             if (mGestureCenterHour < 0) {
                 mGestureCenterHour = 0;
@@ -4119,7 +4159,7 @@ public class DayView extends View implements View.OnCreateContextMenuListener,
             // Calculate the top of the visible region in the calendar grid.
             // Increasing/decrease this will scroll the calendar grid up/down.
             mViewStartY = (int) ((mGestureCenterHour * (mCellHeight + DAY_GAP))
-                    - focusY + DAY_HEADER_HEIGHT + mAlldayHeight);
+                    - focusY + mDayHeaderHeight + mAlldayHeight);
 
             // If dragging while already at the end, do a glow
             final int pulledToY = (int) (mScrollStartY + deltaY);
@@ -4144,7 +4184,7 @@ public class DayView extends View implements View.OnCreateContextMenuListener,
             }
             if (mRecalCenterHour) {
                 // Calculate the hour that correspond to the average of the Y touch points
-                mGestureCenterHour = (mViewStartY + focusY - DAY_HEADER_HEIGHT - mAlldayHeight)
+                mGestureCenterHour = (mViewStartY + focusY - mDayHeaderHeight - mAlldayHeight)
                         / (mCellHeight + DAY_GAP);
                 if (mGestureCenterHour < 0) {
                     mGestureCenterHour = 0;
@@ -4257,7 +4297,7 @@ public class DayView extends View implements View.OnCreateContextMenuListener,
     // ScaleGestureDetector.OnScaleGestureListener
     public boolean onScaleBegin(ScaleGestureDetector detector) {
         mHandleActionUp = false;
-        float gestureCenterInPixels = detector.getFocusY() - DAY_HEADER_HEIGHT - mAlldayHeight;
+        float gestureCenterInPixels = detector.getFocusY() - mDayHeaderHeight - mAlldayHeight;
         mGestureCenterHour = (mViewStartY + gestureCenterInPixels) / (mCellHeight + DAY_GAP);
         if (mGestureCenterHour < 0) {
             mGestureCenterHour = 0;
@@ -4291,7 +4331,7 @@ public class DayView extends View implements View.OnCreateContextMenuListener,
         }
         adjustCellHeight();
 
-        int gestureCenterInPixels = (int) detector.getFocusY() - DAY_HEADER_HEIGHT - mAlldayHeight;
+        int gestureCenterInPixels = (int) detector.getFocusY() - mDayHeaderHeight - mAlldayHeight;
         mViewStartY = (int) (mGestureCenterHour * (mCellHeight + DAY_GAP)) - gestureCenterInPixels;
         mMaxViewStartY = HOUR_GAP + 24 * (mCellHeight + HOUR_GAP) - mGridAreaHeight;
         if (mMaxViewStartY < mCellHeight + HOUR_GAP) {
@@ -4356,7 +4396,7 @@ public class DayView extends View implements View.OnCreateContextMenuListener,
                             + ev.getPointerCount());
                 }
 
-                int bottom = mAlldayHeight + DAY_HEADER_HEIGHT + ALLDAY_TOP_MARGIN;
+                int bottom = mAlldayHeight + mDayHeaderHeight + ALLDAY_TOP_MARGIN;
                 if (ev.getY() < bottom) {
                     mTouchStartedInAlldayArea = true;
                 } else {
@@ -4676,7 +4716,7 @@ public class DayView extends View implements View.OnCreateContextMenuListener,
         day += mFirstJulianDay;
         setSelectedDay(day);
 
-        if (y < DAY_HEADER_HEIGHT) {
+        if (y < mDayHeaderHeight) {
             sendAccessibilityEventAsNeeded(false);
             return false;
         }
@@ -4742,7 +4782,7 @@ public class DayView extends View implements View.OnCreateContextMenuListener,
             float minYdistance = 10000.0f; // any large number
             Event closestEvent = null;
             float drawHeight = mAlldayHeight;
-            int yOffset = DAY_HEADER_HEIGHT + ALLDAY_TOP_MARGIN;
+            int yOffset = mDayHeaderHeight + ALLDAY_TOP_MARGIN;
             int maxUnexpandedColumn = mMaxUnexpandedAlldayEventCount;
             if (mMaxAlldayEvents > mMaxUnexpandedAlldayEventCount) {
                 // Leave a gap for the 'box +n' text

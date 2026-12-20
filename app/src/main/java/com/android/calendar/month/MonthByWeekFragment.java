@@ -303,6 +303,7 @@ public class MonthByWeekFragment extends SimpleDayPickerFragment implements
     public void onActivityCreated(Bundle savedInstanceState) {
         super.onActivityCreated(savedInstanceState);
         mListView.setSelector(new StateListDrawable());
+        ((MonthListView) mListView).setSnapToWeeks(!mIsMiniMonth);
         mListView.setOnTouchListener(this);
 
         if (!mIsMiniMonth) {
@@ -434,7 +435,7 @@ public class MonthByWeekFragment extends SimpleDayPickerFragment implements
             mDesiredDay.set(event.selectedTime);
             mDesiredDay.normalize();
             boolean animateToday = (event.extraLong & CalendarController.EXTRA_GOTO_TODAY) != 0;
-            boolean delayAnimation = goTo(event.selectedTime.toMillis(), animate, true, false);
+            boolean delayAnimation = goTo(event.selectedTime.toMillis(), animate, true, animateToday);
             if (animateToday) {
                 // If we need to flash today start the animation after any
                 // movement from listView has ended.

@@ -20,6 +20,7 @@ import android.Manifest;
 import android.app.AlarmManager;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
+import android.os.Build;
 import android.content.ContentResolver;
 import android.content.ContentUris;
 import android.content.ContentValues;
@@ -91,7 +92,14 @@ public class AlertUtils {
         return new AlarmManagerInterface() {
             @Override
             public void set(int type, long triggerAtMillis, PendingIntent operation) {
-                mgr.setExactAndAllowWhileIdle(type, triggerAtMillis, operation);
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+                        && !mgr.canScheduleExactAlarms()) {
+                    // Keep reminders functional without forcing the user into Settings just
+                    // to browse the calendar. The OS may defer these inexact alarms.
+                    mgr.setAndAllowWhileIdle(type, triggerAtMillis, operation);
+                } else {
+                    mgr.setExactAndAllowWhileIdle(type, triggerAtMillis, operation);
+                }
             }
         };
     }

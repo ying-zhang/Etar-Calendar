@@ -20,6 +20,8 @@ import android.content.Context;
 import android.content.res.Resources;
 import android.database.Cursor;
 import android.graphics.Paint;
+import android.graphics.drawable.GradientDrawable;
+import androidx.core.graphics.ColorUtils;
 import android.provider.CalendarContract.Attendees;
 import android.provider.CalendarContract.Events;
 import android.text.TextUtils;
@@ -74,8 +76,8 @@ public class AgendaAdapter extends ResourceCursorAdapter {
         mStringBuilder = new StringBuilder(50);
         mFormatter = new Formatter(mStringBuilder, Locale.getDefault());
 
-        COLOR_CHIP_ALL_DAY_HEIGHT = mResources.getInteger(R.integer.color_chip_all_day_height);
-        COLOR_CHIP_HEIGHT = mResources.getInteger(R.integer.color_chip_height);
+        COLOR_CHIP_ALL_DAY_HEIGHT = 36;
+        COLOR_CHIP_HEIGHT = 36;
         if (mScale == 0) {
             mScale = mResources.getDisplayMetrics().density;
             if (mScale != 1) {
@@ -108,6 +110,13 @@ public class AgendaAdapter extends ResourceCursorAdapter {
             holder.selectedMarker = view.findViewById(R.id.selected_marker);
             holder.colorChip = (ColorChipView)view.findViewById(R.id.agenda_item_color);
         }
+
+        int base = DynamicThemeKt.getColor(context, "agenda_general_background_color");
+        view.setBackgroundColor(base);
+        GradientDrawable card = new GradientDrawable();
+        card.setColor(ColorUtils.blendARGB(base, mStandardColor, 0.06f));
+        card.setCornerRadius(12 * mResources.getDisplayMetrics().density);
+        view.findViewById(R.id.agenda_item_card).setBackground(card);
 
         holder.startTimeMilli = cursor.getLong(AgendaWindowAdapter.INDEX_BEGIN);
         // Fade text if event was declined and set the color chip mode (response
@@ -214,6 +223,9 @@ public class AgendaAdapter extends ResourceCursorAdapter {
                 displayName = tz.getDisplayName(false, TimeZone.SHORT);
             }
             whenString += " (" + displayName + ")";
+        }
+        if (allDay && end - begin <= DateUtils.DAY_IN_MILLIS) {
+            whenString = context.getString(R.string.edit_event_all_day_label);
         }
         when.setText(whenString);
 

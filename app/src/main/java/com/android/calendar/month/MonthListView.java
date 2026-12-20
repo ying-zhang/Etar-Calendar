@@ -54,6 +54,19 @@ public class MonthListView extends ListView {
     private final Rect mFirstViewRect = new Rect();
 
     Context mListContext;
+    private boolean mSnapToWeeks;
+
+    public void setSnapToWeeks(boolean enabled) { mSnapToWeeks = enabled; }
+
+    /** Align the nearest complete week row after drag/fling deceleration. */
+    public void snapToWholeWeek() {
+        if (!mSnapToWeeks || getChildCount() == 0) return;
+        View first = getChildAt(0);
+        if (first.getHeight() <= 0) return;
+        int top = first.getTop() - getListPaddingTop();
+        int distance = top + (top < -first.getHeight() / 2 ? first.getHeight() : 0);
+        if (Math.abs(distance) > 1) smoothScrollBy(distance, 160);
+    }
 
     // Updates the time zone when it changes
     private final Runnable mTimezoneUpdater = new Runnable() {
@@ -148,6 +161,22 @@ public class MonthListView extends ListView {
 
     // Do a "snap to start of month" fling
     private void doFling(float velocityY) {
+
+        if (mSnapToWeeks) {
+            if (getChildCount() == 0) return;
+            View first = getChildAt(0);
+            if (first.getHeight() <= 0) return;
+            MotionEvent cancel = MotionEvent.obtain(mDownActionTime, SystemClock.uptimeMillis(),
+                    MotionEvent.ACTION_CANCEL, 0, 0, 0);
+            super.onTouchEvent(cancel);
+            cancel.recycle();
+            int weeks = Math.max(1, Math.min(8, Math.round(Math.abs(velocityY)
+                    / (1800 * getResources().getDisplayMetrics().density))));
+            int target = getFirstVisiblePosition() + (velocityY < 0 ? weeks : -weeks);
+            target = Math.max(0, Math.min(getCount() - 1, target));
+            smoothScrollToPositionFromTop(target, getListPaddingTop(), 220);
+            return;
+        }
 
         // Stop the list-view movement and take over
         MotionEvent cancelEvent = MotionEvent.obtain(mDownActionTime,  SystemClock.uptimeMillis(),

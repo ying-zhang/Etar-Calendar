@@ -103,6 +103,8 @@ public class AgendaListView extends ListView implements OnItemClickListener {
         // Hide ListView dividers, they are done in the item views themselves
         setDivider(null);
         setDividerHeight(0);
+        setPadding(getPaddingLeft(), getPaddingTop(), getPaddingRight(), (int) (88 * getResources().getDisplayMetrics().density));
+        setClipToPadding(false);
 
         mHandler = new Handler();
     }

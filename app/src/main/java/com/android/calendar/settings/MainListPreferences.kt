@@ -23,6 +23,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.view.View
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Observer
 import androidx.lifecycle.ViewModelProvider
@@ -30,6 +31,7 @@ import androidx.preference.Preference
 import androidx.preference.PreferenceCategory
 import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.PreferenceScreen
+import com.android.calendar.ImportActivity
 import com.android.calendar.persistence.Calendar
 import ws.xsoh.etar.R
 
@@ -39,6 +41,15 @@ class MainListPreferences : PreferenceFragmentCompat() {
     private lateinit var mainListViewModel: MainListViewModel
 
     private var currentCalendars = mutableSetOf<Long>()
+
+    private val importCalendar = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            startActivity(Intent(requireContext(), ImportActivity::class.java).apply {
+                data = uri
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            })
+        }
+    }
 
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
         val context = preferenceManager.context
@@ -180,7 +191,17 @@ class MainListPreferences : PreferenceFragmentCompat() {
             addOfflineCalendar()
             true
         }
+        val importPreference = Preference(requireContext()).apply {
+            key = "import_calendar"
+            title = getString(R.string.cal_import_menu_title)
+            icon = ContextCompat.getDrawable(requireContext(), R.drawable.ic_baseline_calendar_today)
+            setOnPreferenceClickListener {
+                importCalendar.launch(arrayOf("text/calendar", "text/x-vcalendar", "application/ics"))
+                true
+            }
+        }
         screen.addPreference(generalPreference)
+        screen.addPreference(importPreference)
         screen.addPreference(addCaldavPreference)
         screen.addPreference(addEtesyncPreference)
         screen.addPreference(addOfflinePreference)

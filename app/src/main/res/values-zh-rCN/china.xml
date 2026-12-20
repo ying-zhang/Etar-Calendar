@@ -1,0 +1,15 @@
+<resources>
+    <string name="calendar_tab_day">日</string>
+    <string name="china_calendar_title">显示农历和调休</string>
+    <string name="china_calendar_summary">国内节假日和调休标记（按在线数据范围）。</string>
+    <string name="calendar_view_selected">%1$s，已选中</string>
+    <string name="month_agenda_title">%1$s日程</string>
+    <string name="month_agenda_today">今天 · %1$s</string>
+    <string name="month_agenda_loading">正在加载日程…</string>
+    <string name="month_agenda_empty">本月暂无日程</string>
+    <string name="month_agenda_permission">允许日历权限后可查看日程</string>
+    <string name="preferences_menu_about_lineage">关于</string>
+    <string name="chinese_localization_title">中文本地化与适配</string>
+    <string name="chinese_localization_credits">由 ying 与 GPT 共同完成</string>
+    <string name="china_holiday_sources">国内节假日数据：https://ying-zhang.cn/jiejiari/（优先）、https://calendars.icloud.com/holidays/cn_zh.ics、https://api.comm.miui.com/holiday/holiday.jsp；数据由 https://github.com/NateScarlet/holiday-cn 整理。源码：https://github.com/ying-zhang/Etar-Calendar，fork 自 https://github.com/Etar-Group/Etar-Calendar。</string>
+</resources>

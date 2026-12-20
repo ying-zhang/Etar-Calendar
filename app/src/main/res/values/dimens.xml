@@ -32,6 +32,11 @@
     <dimen name="hours_right_margin">4dip</dimen>
     <!-- size of day header in day and week views  -->
     <dimen name="day_header_height">48dp</dimen>
+    <!-- Separate weekday and date/lunar rows in the multi-day header. -->
+    <dimen name="week_header_lunar_text_size">10sp</dimen>
+    <dimen name="week_header_top_padding">5dp</dimen>
+    <dimen name="week_header_row_gap">5dp</dimen>
+    <dimen name="week_header_bottom_padding">6dp</dimen>
     <dimen name="widget_day_num_size">36sp</dimen>
     <dimen name="widget_day_num_top_padding">-4dip</dimen>
     <dimen name="action_bar_date_text_size">22sp</dimen>

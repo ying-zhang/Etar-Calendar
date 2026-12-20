@@ -1,17 +1,31 @@
+import com.android.build.gradle.internal.tasks.factory.dependsOn
+
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.ec4j.editorconfig)
-}
-
-editorconfig {
-	excludes = listOf("metadata/**", "**/*.xml", "**/*.webp")
 }
 
 kotlin {
     jvmToolchain(21)
 }
 
+// Keep the AOSP manifest package for Soong; AGP needs a copy without that attribute.
+val standaloneManifest = layout.buildDirectory.file("generated/cn/AndroidManifest.xml")
+val prepareStandaloneManifest = tasks.register("prepareStandaloneManifest") {
+    val original = layout.projectDirectory.file("src/main/AndroidManifest.xml")
+    inputs.file(original)
+    outputs.file(standaloneManifest)
+    doLast {
+        val target = standaloneManifest.get().asFile
+        target.parentFile.mkdirs()
+        val text = original.asFile.readLines().filterNot {
+            it.trimStart().startsWith("package=")
+        }.joinToString(System.lineSeparator())
+        target.writeText(text)
+    }
+}
+
 android {
+    sourceSets.getByName("main").manifest.srcFile(standaloneManifest)
 	namespace = "ws.xsoh.etar"
 	testNamespace = "com.android.calendar.tests"
 	compileSdk = 37
@@ -19,9 +33,9 @@ android {
 	defaultConfig {
 		minSdk = 24
 		targetSdk = 37
-		versionCode = 59
-		versionName = "1.0.59"
-		applicationId = "ws.xsoh.etar"
+        versionCode = 73
+        versionName = "1.0.73-cn.1"
+		applicationId = "cn.ying.etar"
 		testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 	}
 
@@ -54,45 +68,6 @@ android {
 		resValues = true
 	}
 
-	/*
-	 * To sign release build, create file gradle.properties in ~/.gradle/ with this content:
-	 *
-	 * signingStoreLocation=/home/key.store
-	 * signingStorePassword=xxx
-	 * signingKeyAlias=alias
-	 * signingKeyPassword=xxx
-	 */
-	val signingStoreLocation: String? by project
-	val signingStorePassword: String? by project
-	val signingKeyAlias: String? by project
-	val signingKeyPassword: String? by project
-
-	if (
-		signingStoreLocation != null &&
-		signingStorePassword != null &&
-		signingKeyAlias != null &&
-		signingKeyPassword != null
-	) {
-		println("Found sign properties in gradle.properties! Signing build…")
-
-		signingConfigs {
-            register("release") {
-				storeFile = File(signingStoreLocation!!)
-				storePassword = signingStorePassword
-				keyAlias = signingKeyAlias
-				keyPassword = signingKeyPassword
-			}
-		}
-
-        buildTypes.named("release") {
-            signingConfig = signingConfigs.getByName("release")
-        }
-    } else {
-        buildTypes.named("release") {
-            signingConfig = null
-        }
-    }
-
 	lint {
 		lintConfig = file("lint.xml")
 		// TODO: Resolve lint errors due to 363aa9c237a33e9e1a40bdfd9039dcaaa855a5a0
@@ -110,12 +85,13 @@ android {
 	useLibrary("android.test.mock")
 
 	androidResources {
-		generateLocaleConfig = true
+		generateLocaleConfig = false
 	}
 
 }
 
 dependencies {
+    implementation(files("libs/lunar-1.7.9.jar"))
 
 	// Core
 	implementation(libs.androidx.core)
@@ -140,3 +116,8 @@ dependencies {
 	// lifecycle
 	implementation(libs.androidx.lifecycle.livedata)
 }
+
+
+tasks.named("preBuild") { dependsOn(prepareStandaloneManifest) }
+
+apply(from = rootProject.file("tools/release-signing.gradle"))

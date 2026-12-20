@@ -1,0 +1,24 @@
+// Optional local release signing. Keep keystores and passwords outside this repository.
+def configured = System.getenv('CN_YING_SIGNING_PROPERTIES')
+def propertiesFile = configured ? new File(configured) : new File(rootDir, '.local/signing/release.properties')
+def credentials = new Properties()
+if (propertiesFile.isFile()) {
+    propertiesFile.withInputStream { credentials.load(it) }
+    ['storeFile', 'storePassword', 'keyAlias', 'keyPassword'].each {
+        if (!credentials.getProperty(it)) throw new GradleException("Missing signing property: ${it}")
+    }
+    def keyFile = new File(credentials.getProperty('storeFile'))
+    if (!keyFile.isAbsolute()) keyFile = new File(propertiesFile.parentFile, credentials.getProperty('storeFile'))
+    if (!keyFile.isFile()) throw new GradleException('Release keystore not found')
+    android {
+        signingConfigs {
+            yingRelease {
+                storeFile keyFile
+                storePassword credentials.getProperty('storePassword')
+                keyAlias credentials.getProperty('keyAlias')
+                keyPassword credentials.getProperty('keyPassword')
+            }
+        }
+        buildTypes.release.signingConfig = signingConfigs.yingRelease
+    }
+}
