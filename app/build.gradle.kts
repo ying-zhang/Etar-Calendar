@@ -33,8 +33,8 @@ android {
 	defaultConfig {
 		minSdk = 24
 		targetSdk = 36
-        versionCode = 73
-        versionName = "1.0.73-cn.1"
+        versionCode = 74
+        versionName = "1.0.59.cn"
 		applicationId = "cn.ying.etar"
 		testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 	}

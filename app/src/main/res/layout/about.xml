@@ -130,12 +130,11 @@
                 android:paddingVertical="8dp"
                 android:orientation="vertical">
                 <TextView
+                    android:id="@+id/chinaHolidaySources"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="@string/china_holiday_sources"
-                    android:autoLink="web"
-                    android:linksClickable="true"
-                    android:textColor="?android:attr/textColorSecondary" />
+                    android:textColor="?android:attr/textColorSecondary"
+                    android:textColorLink="?attr/colorPrimary" />
             </LinearLayout>
 
             <LinearLayout

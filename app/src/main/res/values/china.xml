@@ -2,7 +2,19 @@
     <string name="calendar_tab_day">Day</string>
     <string name="china_calendar_title">Chinese lunar calendar and holidays</string>
     <string name="china_calendar_summary">Holiday and adjusted-workday marks from the available online range.</string>
-    <string name="china_holiday_sources">China holiday data: https://ying-zhang.cn/jiejiari/ (preferred), https://calendars.icloud.com/holidays/cn_zh.ics, and https://api.comm.miui.com/holiday/holiday.jsp; organized by https://github.com/NateScarlet/holiday-cn. Source: https://github.com/ying-zhang/Etar-Calendar, forked from https://github.com/Etar-Group/Etar-Calendar.</string>
+    <string name="china_holiday_sources_title">China holiday data sources</string>
+    <string name="china_holiday_blog">ying-zhang.cn/jiejiari/</string>
+    <string name="china_holiday_apple">Apple iCloud holidays</string>
+    <string name="china_holiday_miui">Xiaomi MIUI holidays</string>
+    <string name="china_holiday_dataset">NateScarlet/holiday-cn</string>
+    <string name="china_holiday_source_repo">ying-zhang/Etar-Calendar (this source)</string>
+    <string name="china_holiday_upstream">Etar-Group/Etar-Calendar (upstream)</string>
+    <string name="china_holiday_blog_url" translatable="false">https://ying-zhang.cn/jiejiari/</string>
+    <string name="china_holiday_apple_url" translatable="false">https://calendars.icloud.com/holidays/cn_zh.ics</string>
+    <string name="china_holiday_miui_url" translatable="false">https://api.comm.miui.com/holiday/holiday.jsp</string>
+    <string name="china_holiday_dataset_url" translatable="false">https://github.com/NateScarlet/holiday-cn</string>
+    <string name="china_holiday_source_repo_url" translatable="false">https://github.com/ying-zhang/Etar-Calendar</string>
+    <string name="china_holiday_upstream_url" translatable="false">https://github.com/Etar-Group/Etar-Calendar</string>
     <string name="calendar_view_selected">%1$s, selected</string>
     <string name="month_agenda_title">%1$s · Schedule</string>
     <string name="month_agenda_today">Today · %1$s</string>

@@ -11,5 +11,17 @@
     <string name="preferences_menu_about_lineage">关于</string>
     <string name="chinese_localization_title">中文本地化与适配</string>
     <string name="chinese_localization_credits">由 ying 与 GPT 共同完成</string>
-    <string name="china_holiday_sources">国内节假日数据：https://ying-zhang.cn/jiejiari/（优先）、https://calendars.icloud.com/holidays/cn_zh.ics、https://api.comm.miui.com/holiday/holiday.jsp；数据由 https://github.com/NateScarlet/holiday-cn 整理。源码：https://github.com/ying-zhang/Etar-Calendar，fork 自 https://github.com/Etar-Group/Etar-Calendar。</string>
+    <string name="china_holiday_sources_title">国内节假日数据来源</string>
+    <string name="china_holiday_blog">ying-zhang.cn/jiejiari/</string>
+    <string name="china_holiday_apple">Apple iCloud 节假日</string>
+    <string name="china_holiday_miui">小米 MIUI 节假日</string>
+    <string name="china_holiday_dataset">NateScarlet/holiday-cn</string>
+    <string name="china_holiday_source_repo">ying-zhang/Etar-Calendar（本项目源码）</string>
+    <string name="china_holiday_upstream">Etar-Group/Etar-Calendar（上游项目）</string>
+    <string name="china_holiday_blog_url" translatable="false">https://ying-zhang.cn/jiejiari/</string>
+    <string name="china_holiday_apple_url" translatable="false">https://calendars.icloud.com/holidays/cn_zh.ics</string>
+    <string name="china_holiday_miui_url" translatable="false">https://api.comm.miui.com/holiday/holiday.jsp</string>
+    <string name="china_holiday_dataset_url" translatable="false">https://github.com/NateScarlet/holiday-cn</string>
+    <string name="china_holiday_source_repo_url" translatable="false">https://github.com/ying-zhang/Etar-Calendar</string>
+    <string name="china_holiday_upstream_url" translatable="false">https://github.com/Etar-Group/Etar-Calendar</string>
 </resources>
