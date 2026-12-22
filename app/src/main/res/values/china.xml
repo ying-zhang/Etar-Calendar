@@ -1,7 +1,10 @@
 <resources>
     <string name="calendar_tab_day">Day</string>
     <string name="china_calendar_title">Chinese lunar calendar and holidays</string>
-    <string name="china_calendar_summary">Holiday and adjusted-workday marks from the available online range.</string>
+    <string name="china_calendar_summary">Statutory holidays and makeup workdays (built-in 2021–2027 data, updated online when available).</string>
+    <string name="china_holiday_refresh_title">Refresh holiday data</string>
+    <string name="china_holiday_refresh_summary">Built-in data covers 2021–2027. Data also updates automatically when online; tap to refresh now.</string>
+    <string name="china_holiday_refresh_requested">Holiday refresh requested</string>
     <string name="china_holiday_sources_title">China holiday data sources</string>
     <string name="china_holiday_blog">ying-zhang.cn/jiejiari/</string>
     <string name="china_holiday_apple">Apple iCloud holidays</string>

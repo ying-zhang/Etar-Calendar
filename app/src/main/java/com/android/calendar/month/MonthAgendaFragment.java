@@ -240,7 +240,8 @@ public final class MonthAgendaFragment extends Fragment implements
             for (AgendaEntry entry : entries) rows.add(new AgendaRow(day, entry));
         }
         mAdapter.replace(rows);
-        updateToday(!grouped.isEmpty() && grouped.firstKey().equals(LocalDate.now(mZone)));
+        // Hide the "Today" banner for an empty agenda as well as when it already starts today.
+        updateToday(grouped.isEmpty() || grouped.firstKey().equals(LocalDate.now(mZone)));
         mEmpty.setText(R.string.month_agenda_empty);
         mEmpty.setVisibility(rows.isEmpty() ? View.VISIBLE : View.GONE);
     }

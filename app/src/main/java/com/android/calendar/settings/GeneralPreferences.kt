@@ -57,6 +57,7 @@ import com.android.calendar.timezonepicker.TimeZoneInfo
 import com.android.calendar.timezonepicker.TimeZonePickerDialog
 import com.android.calendar.timezonepicker.TimeZonePickerUtils
 import org.lineageos.china.ChinaHolidayData
+import org.lineageos.china.ChinaHolidaySync
 import ws.xsoh.etar.R
 import java.util.TimeZone
 
@@ -101,6 +102,19 @@ class GeneralPreferences : PreferenceFragmentCompat(),
         setPreferencesFromResource(R.xml.general_preferences, rootKey)
         findPreference<Preference>("preferences_china_calendar")?.summary =
                 getString(R.string.china_calendar_summary)
+        findPreference<Preference>("preferences_refresh_china_holidays")?.setOnPreferenceClickListener {
+            val context = requireContext().applicationContext
+            Toast.makeText(context, R.string.china_holiday_refresh_running, Toast.LENGTH_SHORT).show()
+            ChinaHolidaySync.requestManualRefresh(context) { result ->
+                val message = when (result) {
+                    ChinaHolidaySync.RefreshResult.SUCCESS -> R.string.china_holiday_refresh_success
+                    ChinaHolidaySync.RefreshResult.THROTTLED -> R.string.china_holiday_refresh_throttled
+                    else -> R.string.china_holiday_refresh_failed
+                }
+                Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+            }
+            true
+        }
     }
 
     override fun onActivityCreated(savedInstanceState: Bundle?) {

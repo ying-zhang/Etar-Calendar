@@ -1,7 +1,10 @@
 <resources>
     <string name="calendar_tab_day">日</string>
     <string name="china_calendar_title">显示农历和调休</string>
-    <string name="china_calendar_summary">国内节假日和调休标记（按在线数据范围）。</string>
+    <string name="china_calendar_summary">国内法定节假日与调休标记（内置 2021–2027 年数据，联网时自动更新）。</string>
+    <string name="china_holiday_refresh_title">刷新节假日数据</string>
+    <string name="china_holiday_refresh_summary">内置数据覆盖 2021–2027 年；联网时也会自动更新，点按可立即刷新。</string>
+    <string name="china_holiday_refresh_requested">已请求刷新节假日数据</string>
     <string name="calendar_view_selected">%1$s，已选中</string>
     <string name="month_agenda_title">%1$s日程</string>
     <string name="month_agenda_today">今天 · %1$s</string>

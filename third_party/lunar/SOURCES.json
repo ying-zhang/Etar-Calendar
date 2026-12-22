@@ -1,0 +1,20 @@
+[
+  {
+    "file": "lunar-1.7.9.jar",
+    "url": "https://repo.maven.apache.org/maven2/cn/6tail/lunar/1.7.9/lunar-1.7.9.jar",
+    "sha256": "117411bf63d8e62fffbc5ec6803837c0ac33188676abc3e36052e46fcc31b78c",
+    "size": 221577
+  },
+  {
+    "file": "lunar-1.7.9-sources.jar",
+    "url": "https://repo.maven.apache.org/maven2/cn/6tail/lunar/1.7.9/lunar-1.7.9-sources.jar",
+    "sha256": "21f0342decc158ece28b41d7c5dcc3700ac066b900b3d94c66d42e5dc840c72a",
+    "size": 130364
+  },
+  {
+    "file": "lunar-1.7.9.pom",
+    "url": "https://repo.maven.apache.org/maven2/cn/6tail/lunar/1.7.9/lunar-1.7.9.pom",
+    "sha256": "d846e4fb5c14105e0046bfe11b152f063e3f8a67b898dd8d32931cce7fa3eb17",
+    "size": 8333
+  }
+]

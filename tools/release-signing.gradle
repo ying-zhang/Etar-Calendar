@@ -1,4 +1,5 @@
-// Optional local release signing. Keep keystores and passwords outside this repository.
+// SPDX-License-Identifier: Apache-2.0
+// Applied by each standalone app. Only the public certificate belongs in Git.
 def configured = System.getenv('CN_YING_SIGNING_PROPERTIES')
 def propertiesFile = configured ? new File(configured) : new File(rootDir, '.local/signing/release.properties')
 def credentials = new Properties()
@@ -20,5 +21,10 @@ if (propertiesFile.isFile()) {
             }
         }
         buildTypes.release.signingConfig = signingConfigs.yingRelease
+    }
+}
+gradle.taskGraph.whenReady { graph ->
+    if (!propertiesFile.isFile() && graph.allTasks.any { it.name.contains('Release') }) {
+        throw new GradleException('Provide .local/signing/release.properties or set CN_YING_SIGNING_PROPERTIES (see README.md)')
     }
 }

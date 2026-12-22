@@ -12,7 +12,7 @@ The fork is based on the latest upstream commit reviewed on 2026-12-20: `c756d1e
 - bound arguments for Google Calendar event lookup (`6060559`),
 - calendar owned colors in drawer checkboxes (`c756d1e`).
 
-The Google Calendar lookup hardening is included in the current release source. The upstream drawer and calendar color commits are present in the fork base, but the LineageOS based release has a different drawer integration and does not call `DrawerCalendarsMenu`; those UI changes were therefore left as a separate review item instead of being applied blindly.
+Correction from the 2026-12-21 review: the published `1ce1fbdb` source had overwritten the Google Calendar lookup hardening despite the earlier claim here. The pending local fix restores the upstream parser and bound selection arguments; it has not been built or released. See `docs/code-review-fixes-2026-12-21.md`. The upstream drawer and calendar color commits are present in the fork base, but the LineageOS based release has a different drawer integration and does not call `DrawerCalendarsMenu`; those UI changes remain a separate review item.
 
 ## Build
 

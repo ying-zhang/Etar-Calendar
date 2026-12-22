@@ -2,6 +2,9 @@ package com.android.calendar;
 
 import android.content.Context;
 import android.os.Handler;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.style.AbsoluteSizeSpan;
 import android.text.format.DateUtils;
 import android.view.LayoutInflater;
 
@@ -44,6 +47,7 @@ public class CalendarToolbarHandler {
     public CalendarToolbarHandler(AppCompatActivity context, Toolbar toolbar, int defaultViewType) {
         mContext = context;
         mToolbar = toolbar;
+        mToolbar.setSubtitleTextAppearance(context, R.style.TextAppearance_CalendarToolbarDetail);
         mCurrentViewType = defaultViewType;
 
         mMidnightHandler = new Handler();
@@ -81,8 +85,8 @@ public class CalendarToolbarHandler {
     private void updateTitle() {
         switch (mCurrentViewType) {
             case CalendarController.ViewType.DAY:
-                mToolbar.setSubtitle(buildDayOfWeek());
-                mToolbar.setTitle(buildFullDate());
+                mToolbar.setSubtitle(buildDayOfWeekWithLunar());
+                mToolbar.setTitle(buildDayTitle());
                 break;
             case CalendarController.ViewType.WEEK:
                 if (Utils.getShowWeekNumber(mContext)) {
@@ -97,10 +101,29 @@ public class CalendarToolbarHandler {
                 mToolbar.setTitle(buildMonthYearDate());
                 break;
             case CalendarController.ViewType.AGENDA:
-                mToolbar.setSubtitle(buildDayOfWeek());
-                mToolbar.setTitle(buildFullDate());
+                mToolbar.setSubtitle(buildDayOfWeekWithLunar());
+                mToolbar.setTitle(buildDayTitle());
                 break;
         }
+    }
+
+    /** Phone and tablet toolbars have no separate date bar, so show the lunar date here. */
+    private String buildDayOfWeekWithLunar() {
+        String day = buildDayOfWeek();
+        if (mMilliTime == 0 || !LunarUtils.showLunar(mContext)) return day;
+        Time t = new Time(mTimeZone);
+        t.set(mMilliTime);
+        String lunar = LunarUtils.get(mContext, t.getYear(), t.getMonth(), t.getDay(),
+                LunarUtils.FORMAT_LUNAR_LONG | LunarUtils.FORMAT_MULTI_FESTIVAL, true, null);
+        if (lunar != null && lunar.startsWith("农历")) lunar = lunar.substring(2);
+        if (android.text.TextUtils.isEmpty(lunar)) return day;
+        java.time.LocalDate date = java.time.LocalDate.of(t.getYear(), t.getMonth() + 1, t.getDay());
+        org.lineageos.china.ChinaHolidayData.DayInfo holiday =
+                org.lineageos.china.ChinaHolidayData.get(date);
+        if (holiday != null && holiday.dayOff) {
+            lunar = lunar + " · 休";
+        }
+        return day + " · " + lunar;
     }
 
 
@@ -117,33 +140,28 @@ public class CalendarToolbarHandler {
         mMidnightHandler.postDelayed(mTimeUpdater, runInMillis);
     }
 
-    // Builds a string with the day of the week and the word yesterday/today/tomorrow
-    // before it if applicable.
-    private String buildDayOfWeek() {
-
+    private CharSequence buildDayTitle() {
+        String date = buildFullDate();
         Time t = new Time(mTimeZone);
         t.set(mMilliTime);
-        long julianDay = Time.getJulianDay(mMilliTime, t.getGmtOffset());
-        String dayOfWeek;
-        mStringBuilder.setLength(0);
+        long offset = Time.getJulianDay(mMilliTime, t.getGmtOffset()) - mTodayJulianDay;
+        int label = offset == 0 ? R.string.today : offset == 1 ? R.string.tomorrow
+                : offset == -1 ? R.string.date_header_yesterday : 0;
+        if (label == 0) return date;
+        SpannableStringBuilder title = new SpannableStringBuilder(date).append(" ")
+                .append(mContext.getString(label));
+        int detailSize = Math.round(mContext.getResources().getDimension(
+                R.dimen.calendar_header_detail_text_size));
+        title.setSpan(new AbsoluteSizeSpan(detailSize), date.length(), title.length(),
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return title;
+    }
 
-        if (julianDay == mTodayJulianDay) {
-            dayOfWeek = mContext.getString(R.string.agenda_today,
-                    DateUtils.formatDateRange(mContext, mFormatter, mMilliTime, mMilliTime,
-                            DateUtils.FORMAT_SHOW_WEEKDAY, mTimeZone).toString());
-        } else if (julianDay == mTodayJulianDay - 1) {
-            dayOfWeek = mContext.getString(R.string.agenda_yesterday,
-                    DateUtils.formatDateRange(mContext, mFormatter, mMilliTime, mMilliTime,
-                            DateUtils.FORMAT_SHOW_WEEKDAY, mTimeZone).toString());
-        } else if (julianDay == mTodayJulianDay + 1) {
-            dayOfWeek = mContext.getString(R.string.agenda_tomorrow,
-                    DateUtils.formatDateRange(mContext, mFormatter, mMilliTime, mMilliTime,
-                            DateUtils.FORMAT_SHOW_WEEKDAY, mTimeZone).toString());
-        } else {
-            dayOfWeek = DateUtils.formatDateRange(mContext, mFormatter, mMilliTime, mMilliTime,
-                    DateUtils.FORMAT_SHOW_WEEKDAY, mTimeZone).toString();
-        }
-        return dayOfWeek;
+    // Relative dates belong beside the civil date, leaving this row for weekday/lunar details.
+    private String buildDayOfWeek() {
+        mStringBuilder.setLength(0);
+        return DateUtils.formatDateRange(mContext, mFormatter, mMilliTime, mMilliTime,
+                DateUtils.FORMAT_SHOW_WEEKDAY, mTimeZone).toString();
     }
 
     // Builds strings with different formats:

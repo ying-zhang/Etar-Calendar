@@ -2,12 +2,14 @@
 package com.android.calendar.datetools
 
 import android.os.Bundle
+import android.content.res.ColorStateList
 import android.text.Editable
 import android.text.TextWatcher
 import android.widget.RadioButton
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.Toolbar
+import androidx.core.content.ContextCompat
 import com.android.calendar.Utils
 import com.android.calendar.datetools.DateCalculation.Field
 import com.android.calendar.theme.applyTheme
@@ -81,7 +83,10 @@ class DateCalculationActivity : AppCompatActivity() {
             override fun afterTextChanged(s: Editable?) {}
         })
         direction.addOnButtonCheckedListener { _, _, checked ->
-            if (checked && !rendering) updateDays()
+            if (checked && !rendering) {
+                updateDirectionStyles()
+                updateDays()
+            }
         }
         render(true)
         if (state != null) {
@@ -89,6 +94,7 @@ class DateCalculationActivity : AppCompatActivity() {
             days.setText(state.getString("raw_days"))
             direction.check(if (state.getBoolean("raw_backward")) R.id.calculation_backward else R.id.calculation_forward)
             rendering = false
+            updateDirectionStyles()
             daysLayout.error = state.getString("error")
             if (daysLayout.error != null) summary.setText(R.string.date_calc_invalid_summary)
         }
@@ -137,6 +143,7 @@ class DateCalculationActivity : AppCompatActivity() {
         secondAnchor.isChecked = calculation.anchor == Field.SECOND
         if (updateInput) days.setText(calculation.days.toString())
         direction.check(if (calculation.isBackward) R.id.calculation_backward else R.id.calculation_forward)
+        updateDirectionStyles()
         summary.text = getString(R.string.date_calc_summary, calculation.days)
         val anchorHint = getString(if (calculation.anchor == Field.FIRST)
             R.string.date_calc_anchor_first_hint else R.string.date_calc_anchor_second_hint)
@@ -147,6 +154,25 @@ class DateCalculationActivity : AppCompatActivity() {
                 R.string.date_calc_second_derived else R.string.date_calc_first_derived)
         }
         rendering = false
+    }
+
+    private fun updateDirectionStyles() {
+        fun tint(button: MaterialButton, backward: Boolean, selected: Boolean = false) {
+            val background = ContextCompat.getColor(this, if (backward)
+                R.color.date_past_background else R.color.date_future_background)
+            val foreground = ContextCompat.getColor(this, if (backward)
+                R.color.date_past_foreground else R.color.date_future_foreground)
+            button.backgroundTintList = ColorStateList.valueOf(if (selected) foreground else background)
+            button.setTextColor(if (selected) background else foreground)
+            button.iconTint = ColorStateList.valueOf(foreground)
+            button.strokeColor = ColorStateList.valueOf(foreground)
+        }
+        val backward = direction.checkedButtonId == R.id.calculation_backward
+        tint(findViewById(R.id.calculation_backward), true, backward)
+        tint(findViewById(R.id.calculation_forward), false, !backward)
+        // Color denotes chronological position even when the second date is the fixed anchor.
+        tint(first, !calculation.isBackward)
+        tint(second, calculation.isBackward)
     }
 
     override fun onSaveInstanceState(out: Bundle) {

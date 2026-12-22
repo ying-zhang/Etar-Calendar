@@ -1,0 +1,6 @@
+<resources>
+    <string name="china_holiday_refresh_running">Refreshing holiday data…</string>
+    <string name="china_holiday_refresh_success">Holiday data updated</string>
+    <string name="china_holiday_refresh_failed">Refresh failed; kept existing holiday data</string>
+    <string name="china_holiday_refresh_throttled">Please wait a few seconds before refreshing again</string>
+</resources>

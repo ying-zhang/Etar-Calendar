@@ -22,6 +22,10 @@
             app:defaultValue="true"
             app:title="@string/china_calendar_title"
             app:summary="@string/china_calendar_summary" />
+        <Preference
+            app:key="preferences_refresh_china_holidays"
+            app:title="@string/china_holiday_refresh_title"
+            app:summary="@string/china_holiday_refresh_summary" />
         <ListPreference
             app:key="pref_theme"
             app:title="@string/preferences_theme"

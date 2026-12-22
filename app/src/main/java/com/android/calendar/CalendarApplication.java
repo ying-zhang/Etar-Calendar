@@ -63,6 +63,11 @@ public class CalendarApplication extends Application {
 
         // Initialize the registry mapping some custom behavior.
         ExtensionsFactory.init(getAssets());
+        ChinaHolidaySync.setPublisher(done -> {
+            LunarUtils.clearInfo();
+            Utils.sendUpdateWidgetIntent(this);
+            done.run();
+        });
         ChinaHolidaySync.start(this);
     }
 

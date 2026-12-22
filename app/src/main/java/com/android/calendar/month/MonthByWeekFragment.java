@@ -411,6 +411,8 @@ public class MonthByWeekFragment extends SimpleDayPickerFragment implements
 
     @Override
     public void eventsChanged() {
+        if (mAdapter != null) mAdapter.notifyDataSetChanged();
+        if (mListView != null) mListView.invalidateViews();
         // TODO remove this after b/3387924 is resolved
         if (mLoader != null) {
             mLoader.forceLoad();

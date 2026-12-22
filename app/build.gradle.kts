@@ -28,11 +28,11 @@ android {
     sourceSets.getByName("main").manifest.srcFile(standaloneManifest)
 	namespace = "ws.xsoh.etar"
 	testNamespace = "com.android.calendar.tests"
-	compileSdk = 36
+	compileSdk = 37
 
 	defaultConfig {
 		minSdk = 24
-		targetSdk = 36
+		targetSdk = 37
         versionCode = 74
         versionName = "1.0.59.cn"
 		applicationId = "cn.ying.etar"
@@ -120,4 +120,5 @@ dependencies {
 
 tasks.named("preBuild") { dependsOn(prepareStandaloneManifest) }
 
-apply(from = rootProject.file("tools/release-signing.gradle"))
+val sharedSigning = rootProject.file("../../tools/release-signing.gradle")
+apply(from = if (sharedSigning.isFile) sharedSigning else rootProject.file("tools/release-signing.gradle"))

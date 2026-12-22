@@ -622,6 +622,7 @@ public class MonthWeekEventsView extends SimpleWeekView {
             canvas.drawText(mDayNumbers[0], mSidePaddingWeekNumber + mPadding,
                     mWeekNumAscentHeight + mTopPaddingWeekNumber, mWeekNumPaint);
         }
+        final boolean showChinaCalendar = LunarUtils.showLunar(getContext());
         final boolean dark = ColorUtils.calculateLuminance(mMonthBGFocusMonthColor) < 0.5;
         final int holidayColor = dark ? Color.rgb(255, 138, 128) : CHINA_HOLIDAY_COLOR;
         final int makeupColor = dark ? Color.rgb(100, 224, 203) : CHINA_MAKEUP_COLOR;
@@ -632,7 +633,7 @@ public class MonthWeekEventsView extends SimpleWeekView {
             java.time.LocalDate localDate = java.time.LocalDate.of(
                     date.getYear(), date.getMonth() + 1, date.getDay());
             org.lineageos.china.ChinaHolidayData.DayInfo holiday =
-                    org.lineageos.china.ChinaHolidayData.get(localDate);
+                    showChinaCalendar ? org.lineageos.china.ChinaHolidayData.get(localDate) : null;
             boolean today = mHasToday && mTodayIndex == day;
             float centerX = (computeDayLeftPosition(day) + computeDayLeftPosition(day + 1)) / 2f;
             float width = computeDayLeftPosition(day + 1) - computeDayLeftPosition(day);
@@ -649,13 +650,17 @@ public class MonthWeekEventsView extends SimpleWeekView {
             canvas.drawText(mDayNumbers[index], centerX, numberY, mMonthNumPaint);
             mMonthNumPaint.setFakeBoldText(false);
             if (holiday != null) drawChinaDayBadge(canvas, day, holiday.dayOff);
-            if (!LunarUtils.showLunar(getContext())) continue;
+            if (!showChinaCalendar) continue;
             org.lineageos.china.ChinaLunarDate lunar = LunarUtils.getDateInfo(localDate);
-            String label = lunar.isMonthStart ? lunar.shortLabel : LunarUtils.get(getContext(),
+            // ChinaLunarDate already picks the festival name on its actual date and falls back
+            // to the lunar label for the rest of a holiday, so do not special-case month start.
+            String label = LunarUtils.get(getContext(),
                     date.getYear(), date.getMonth(), date.getDay(),
-                    LunarUtils.FORMAT_LUNAR_SHORT | LunarUtils.FORMAT_MULTI_FESTIVAL, false, null);
+                    LunarUtils.FORMAT_LUNAR_SHORT | LunarUtils.FORMAT_MULTI_FESTIVAL,
+                    false, null);
             if (TextUtils.isEmpty(label)) continue;
-            label = label.replace("·休", "").replace("·班", "");
+            label = label.equals("调休上班") ? lunar.shortLabel
+                    : label.replace("·调休上班", "").replace("·休", "").replace("·班", "");
             mMonthNumPaint.setTextSize(mTextSizeLunar * textScale * (lunar.isMonthStart ? 1.1f : 1f));
             mMonthNumPaint.setFakeBoldText(lunar.isMonthStart);
             float paddingX = lunar.isMonthStart ? 6 * density : 0;
@@ -1904,6 +1909,21 @@ public class MonthWeekEventsView extends SimpleWeekView {
                 AccessibilityEvent accessEvent = AccessibilityEvent
                         .obtain(AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED);
                 accessEvent.getText().add(date);
+                if (LunarUtils.showLunar(context)) {
+                    String lunar = LunarUtils.get(context, hover.getYear(), hover.getMonth(),
+                            hover.getDay(), LunarUtils.FORMAT_LUNAR_LONG
+                                    | LunarUtils.FORMAT_MULTI_FESTIVAL, true, null);
+                    if (!TextUtils.isEmpty(lunar)) {
+                        accessEvent.getText().add(lunar);
+                    }
+                    java.time.LocalDate localDate = java.time.LocalDate.of(
+                            hover.getYear(), hover.getMonth() + 1, hover.getDay());
+                    org.lineageos.china.ChinaHolidayData.DayInfo holiday =
+                            org.lineageos.china.ChinaHolidayData.get(localDate);
+                    if (holiday != null) {
+                        accessEvent.getText().add(holiday.dayOff ? "休" : "调休上班");
+                    }
+                }
                 if (mShowDetailsInMonth && mEvents != null) {
                     int dayStart = mSpacingWeekNumber + mPadding;
                     int dayPosition = (int) ((event.getX() - dayStart) * mNumDays / (mWidth

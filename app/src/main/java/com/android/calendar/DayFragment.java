@@ -234,10 +234,12 @@ public class DayFragment extends Fragment implements CalendarController.EventHan
         }
         DayView view = (DayView) mViewSwitcher.getCurrentView();
         view.clearCachedEvents();
+        view.invalidate();
         view.reloadEvents();
 
         view = (DayView) mViewSwitcher.getNextView();
         view.clearCachedEvents();
+        view.invalidate();
     }
 
     Event getSelectedEvent() {

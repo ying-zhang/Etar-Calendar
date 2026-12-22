@@ -40,6 +40,13 @@ proguard/
 # Android Studio captures folder
 captures/
 
-# Generated standalone Android sources
-app/src_aosp/
-
+# Machine-only configuration, credentials and generated files.
+.local/
+.kotlin/
+dist/
+*.jks
+*.keystore
+*.p12
+release.properties
+/hs_err_pid*.log
+/replay_pid*.log

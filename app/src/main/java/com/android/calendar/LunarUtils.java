@@ -49,8 +49,8 @@ public class LunarUtils {
         return GeneralPreferences.Companion.getSharedPreferences(context)
                 .getBoolean("preferences_china_calendar", true);
     }
-    public static void clearInfo() { CACHE.evictAll(); }
-    public static ChinaLunarDate getDateInfo(LocalDate date) {
+    public static synchronized void clearInfo() { CACHE.evictAll(); }
+    public static synchronized ChinaLunarDate getDateInfo(LocalDate date) {
         ChinaLunarDate info = CACHE.get(date);
         if (info == null) {
             info = ChinaLunarDate.of(date);

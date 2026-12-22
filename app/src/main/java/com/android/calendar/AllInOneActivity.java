@@ -225,6 +225,12 @@ public class AllInOneActivity extends AbstractCalendarActivity implements EventH
     private MenuItem mControlsMenu;
     private Menu mOptionsMenu;
     private QueryHandler mHandler;
+    private final Runnable mHolidayDataUpdater = () -> {
+        eventsChanged();
+        refreshActionbarTitle(mController.getTime());
+        updateSecondaryTitleFields(-1);
+        invalidateOptionsMenu();
+    };
     private final Runnable mHomeTimeUpdater = new Runnable() {
         @Override
         public void run() {
@@ -412,11 +418,10 @@ public class AllInOneActivity extends AbstractCalendarActivity implements EventH
                 } else {
                     int defaultStartView = Utils.getViewTypeFromIntentAndSharedPref(mActivity);
 
-                    // If the current view is the default one, quit app. If not, go back to default view.
-                    if (mCurrentView == defaultStartView
-                            || defaultStartView == com.android.calendar.CalendarController.ViewType.AGENDA
-                            || defaultStartView == com.android.calendar.CalendarController.ViewType.DAY ) {
-                       finish();
+                    // If the current view is the default one, quit app. Otherwise return to the
+                    // default view, including when the default is Day or Agenda.
+                    if (mCurrentView == defaultStartView) {
+                        finish();
                     } else {
                         mController.sendEvent(this, EventType.GO_TO, null, null, -1, defaultStartView);
                     }
@@ -629,6 +634,9 @@ public class AllInOneActivity extends AbstractCalendarActivity implements EventH
             mControlsMenu.setTitle(mHideControls ? mShowString : mHideString);
         }
         mPaused = false;
+        org.lineageos.china.ChinaHolidaySync.start(this);
+        org.lineageos.china.ChinaHolidaySync.addListener(mHolidayDataUpdater);
+        mHolidayDataUpdater.run();
 
         if (mViewEventId != -1 && mIntentEventStartMillis != -1 && mIntentEventEndMillis != -1) {
             long currentMillis = System.currentTimeMillis();
@@ -656,6 +664,7 @@ public class AllInOneActivity extends AbstractCalendarActivity implements EventH
     @Override
     protected void onPause() {
         super.onPause();
+        org.lineageos.china.ChinaHolidaySync.removeListener(mHolidayDataUpdater);
 
         mController.deregisterEventHandler(HANDLER_KEY);
         mPaused = true;
@@ -1039,6 +1048,13 @@ public class AllInOneActivity extends AbstractCalendarActivity implements EventH
             } else {
                 initFragments(mController.getTime(), mController.getViewType(), null);
             }
+        } else if ("preferences_china_calendar".equals(key)) {
+            LunarUtils.clearInfo();
+            if (mPaused) {
+                mUpdateOnResume = true;
+            } else {
+                initFragments(mController.getTime(), mController.getViewType(), null);
+            }
         }
     }
 
@@ -1201,11 +1217,44 @@ public class AllInOneActivity extends AbstractCalendarActivity implements EventH
         }
 
         final String msg = Utils.formatDateRange(this, start, end, (int) event.extraLong);
+        CharSequence title = msg;
+        if (mCurrentView == ViewType.DAY || mCurrentView == ViewType.AGENDA) {
+            Time selectedDate = new Time(mTimeZone);
+            selectedDate.set(event.selectedTime != null ? event.selectedTime.toMillis() : start);
+            Time today = new Time(mTimeZone);
+            today.set(System.currentTimeMillis());
+            int offset = Time.getJulianDay(selectedDate.toMillis(), selectedDate.getGmtOffset())
+                    - Time.getJulianDay(today.toMillis(), today.getGmtOffset());
+            int relative = offset == 0 ? R.string.today : offset == 1 ? R.string.tomorrow
+                    : offset == -1 ? R.string.date_header_yesterday : 0;
+            android.text.SpannableStringBuilder combined = new android.text.SpannableStringBuilder(msg);
+            int detailStart = combined.length();
+            if (relative != 0) combined.append(" ").append(getString(relative));
+            String lunar = LunarUtils.showLunar(this)
+                    ? LunarUtils.get(this, selectedDate.getYear(), selectedDate.getMonth(),
+                            selectedDate.getDay(), LunarUtils.FORMAT_LUNAR_LONG, true, null) : null;
+            if (lunar != null && lunar.startsWith("农历")) lunar = lunar.substring(2);
+            if (!TextUtils.isEmpty(lunar)) {
+                String subtitle = "\n" + lunar;
+                int subtitleStart = combined.length();
+                combined.append(subtitle);
+                combined.setSpan(new android.text.style.ForegroundColorSpan(
+                                com.google.android.material.color.MaterialColors.getColor(
+                                        mDateRange, com.google.android.material.R.attr.colorOnSurfaceVariant,
+                                        mDateRange.getCurrentTextColor())), subtitleStart, combined.length(),
+                        android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            }
+            if (combined.length() > detailStart) combined.setSpan(
+                    new android.text.style.AbsoluteSizeSpan(Math.round(getResources().getDimension(
+                            R.dimen.calendar_header_detail_text_size))),
+                    detailStart, combined.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            title = combined;
+        }
         CharSequence oldDate = mDateRange.getText();
-        mDateRange.setText(msg);
+        mDateRange.setText(title);
         updateSecondaryTitleFields(event.selectedTime != null ? event.selectedTime.toMillis()
                 : start);
-        if (!TextUtils.equals(oldDate, msg)) {
+        if (!TextUtils.equals(oldDate, title)) {
             mDateRange.sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_FOCUSED);
             if (mShowWeekNum && mWeekTextView != null) {
                 mWeekTextView.sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_FOCUSED);

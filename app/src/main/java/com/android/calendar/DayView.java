@@ -348,13 +348,15 @@ public class DayView extends View implements View.OnCreateContextMenuListener,
     private final Paint mPaint = new Paint();
     private final Paint mEventTextPaint = new Paint();
     private final Paint mSelectionPaint = new Paint();
-    // The multi-day header has two independent rows; never reuse event/grid paint metrics.
-    private final Paint mWeekHeaderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    // Keep header metrics separate from the event/grid paint, including the lunar chip row.
+    private final TextPaint mWeekHeaderPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint mWeekHeaderChipPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private float mWeekdayHeaderTextSize;
     private float mWeekDateHeaderTextSize;
     private float mWeekLunarHeaderTextSize;
     private float mWeekdayHeaderBaseline;
     private float mWeekDateHeaderBaseline;
+    private float mWeekLunarHeaderBaseline;
 
     private float[] mLines;
 
@@ -2565,21 +2567,24 @@ public class DayView extends View implements View.OnCreateContextMenuListener,
         mWeekHeaderPaint.setTypeface(Typeface.DEFAULT_BOLD);
         Paint.FontMetrics dateMetrics = mWeekHeaderPaint.getFontMetrics();
         mWeekHeaderPaint.setTextSize(mWeekLunarHeaderTextSize);
-        mWeekHeaderPaint.setTypeface(Typeface.DEFAULT);
+        mWeekHeaderPaint.setTypeface(Typeface.DEFAULT_BOLD);
         Paint.FontMetrics lunarMetrics = mWeekHeaderPaint.getFontMetrics();
         mWeekdayHeaderBaseline = topPadding - weekdayMetrics.top;
-        // Date and lunar text share a baseline, but their entire glyph bounds fit below row one.
         mWeekDateHeaderBaseline = mWeekdayHeaderBaseline + weekdayMetrics.bottom + rowGap
-                - Math.min(dateMetrics.top, lunarMetrics.top);
-        float contentHeight = mWeekDateHeaderBaseline
-                + Math.max(dateMetrics.bottom, lunarMetrics.bottom) + bottomPadding;
+                - dateMetrics.top;
+        mWeekLunarHeaderBaseline = mWeekDateHeaderBaseline + dateMetrics.bottom + rowGap
+                - lunarMetrics.top;
+        float contentHeight = LunarUtils.showLunar(mContext)
+                ? mWeekLunarHeaderBaseline + lunarMetrics.bottom + bottomPadding
+                : mWeekDateHeaderBaseline + dateMetrics.bottom + bottomPadding;
         return Math.max(MULTI_DAY_HEADER_HEIGHT, (int) Math.ceil(contentHeight));
     }
 
     private void drawWeekDayHeader(String weekday, int day, int julianDay, Canvas canvas,
             int color) {
-        Paint textPaint = mWeekHeaderPaint;
-        float sidePadding = 2 * mResources.getDisplayMetrics().density;
+        TextPaint textPaint = mWeekHeaderPaint;
+        float density = mResources.getDisplayMetrics().density;
+        float sidePadding = 3 * density;
         float left = computeDayLeftPosition(day);
         float right = computeDayLeftPosition(day + 1);
         float center = (left + right) / 2;
@@ -2600,32 +2605,83 @@ public class DayView extends View implements View.OnCreateContextMenuListener,
         Time date = new Time(mBaseDate.getTimezone());
         date.setJulianDay(julianDay);
         String dateLabel = String.valueOf(date.getDay());
-        String lunar = LunarUtils.showLunar(mContext)
-                ? LunarUtils.get(mContext, date.getYear(), date.getMonth(), date.getDay(),
-                        LunarUtils.FORMAT_LUNAR_SHORT, true, null) : null;
-        String lunarLabel = TextUtils.isEmpty(lunar) ? "" : "/" + lunar;
+        boolean showLunar = LunarUtils.showLunar(mContext);
+        java.time.LocalDate localDate = java.time.LocalDate.of(
+                date.getYear(), date.getMonth() + 1, date.getDay());
+        org.lineageos.china.ChinaHolidayData.DayInfo holiday = showLunar
+                ? org.lineageos.china.ChinaHolidayData.get(localDate) : null;
+        org.lineageos.china.ChinaLunarDate info = showLunar
+                ? LunarUtils.getDateInfo(localDate) : null;
+        String lunarLabel = info == null ? "" : info.festival;
+        // The workday badge already carries this information; retain any solar term beside it.
+        lunarLabel = lunarLabel.replace("·调休上班", "").replace("调休上班", "");
+        boolean special = info != null && (info.isMonthStart || !lunarLabel.isEmpty());
+        if (info != null && lunarLabel.isEmpty()) lunarLabel = info.shortLabel;
+        int foreground = color;
+        int background = 0;
+        if (holiday != null) {
+            foreground = mContext.getColor(holiday.dayOff
+                    ? R.color.date_holiday_foreground : R.color.date_work_foreground);
+            background = mContext.getColor(holiday.dayOff
+                    ? R.color.date_holiday_background : R.color.date_work_background);
+        } else if (special) {
+            foreground = mContext.getColor(R.color.date_special_foreground);
+            background = mContext.getColor(R.color.date_special_background);
+        }
         boolean today = julianDay == mTodayJulianDay;
-        textPaint.setTypeface(today ? mBold : Typeface.DEFAULT);
+        textPaint.setTypeface(today || holiday != null ? mBold : Typeface.DEFAULT);
         textPaint.setTextSize(mWeekDateHeaderTextSize);
         float dateWidth = textPaint.measureText(dateLabel);
-        textPaint.setTypeface(Typeface.DEFAULT);
-        textPaint.setTextSize(mWeekLunarHeaderTextSize);
-        float lunarWidth = textPaint.measureText(lunarLabel);
-        float fit = Math.min(1, availableWidth / Math.max(1, dateWidth + lunarWidth));
-        float x = center - (dateWidth + lunarWidth) * fit / 2;
-
+        float badgeWidth = holiday == null ? 0 : 14 * density;
+        float groupWidth = dateWidth + (holiday == null ? 0 : badgeWidth + 3 * density);
+        float x = center - groupWidth / 2;
         textPaint.setTextAlign(Align.LEFT);
-        textPaint.setColor(today ? mWeek_todayColor : color);
-        textPaint.setTypeface(today ? mBold : Typeface.DEFAULT);
-        textPaint.setTextSize(mWeekDateHeaderTextSize * fit);
+        textPaint.setColor(holiday == null ? color : foreground);
+        if (today) {
+            int todayBackground = com.google.android.material.color.MaterialColors.getColor(
+                    this, androidx.appcompat.R.attr.colorPrimary);
+            int todayForeground = com.google.android.material.color.MaterialColors.getColor(
+                    this, com.google.android.material.R.attr.colorOnPrimary);
+            drawWeekHeaderChip(canvas, x - 3 * density, x + dateWidth + 3 * density,
+                    mWeekDateHeaderBaseline, textPaint, todayBackground, density);
+            textPaint.setColor(todayForeground);
+        }
         canvas.drawText(dateLabel, x, mWeekDateHeaderBaseline, textPaint);
-        textPaint.setTypeface(Typeface.DEFAULT);
-        textPaint.setTextSize(mWeekLunarHeaderTextSize * fit);
-        int originalAlpha = textPaint.getAlpha();
-        textPaint.setAlpha(Math.round(originalAlpha * 0.78f));
-        canvas.drawText(lunarLabel, x + dateWidth * fit, mWeekDateHeaderBaseline, textPaint);
-        textPaint.setAlpha(originalAlpha);
+        if (holiday != null) {
+            textPaint.setTypeface(Typeface.DEFAULT_BOLD);
+            textPaint.setTextSize(mWeekLunarHeaderTextSize);
+            textPaint.setColor(foreground);
+            textPaint.setTextAlign(Align.CENTER);
+            float badgeCenter = x + dateWidth + 3 * density + badgeWidth / 2;
+            drawWeekHeaderChip(canvas, badgeCenter - badgeWidth / 2, badgeCenter + badgeWidth / 2,
+                    mWeekDateHeaderBaseline, textPaint, background, density);
+            canvas.drawText(holiday.dayOff ? "休" : "班", badgeCenter,
+                    mWeekDateHeaderBaseline, textPaint);
+        }
+
+        textPaint.setTextAlign(Align.CENTER);
+        textPaint.setTypeface(special ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
+        textPaint.setTextSize(mWeekLunarHeaderTextSize);
+        lunarLabel = TextUtils.ellipsize(lunarLabel, textPaint,
+                Math.max(1, availableWidth - (special ? 4 * density : 0)),
+                TextUtils.TruncateAt.END).toString();
+        if (special) {
+            float halfWidth = textPaint.measureText(lunarLabel) / 2 + 2 * density;
+            drawWeekHeaderChip(canvas, center - halfWidth, center + halfWidth,
+                    mWeekLunarHeaderBaseline, textPaint, background, density);
+        }
+        textPaint.setColor(special || holiday != null ? foreground : color);
+        canvas.drawText(lunarLabel, center, mWeekLunarHeaderBaseline, textPaint);
         canvas.restoreToCount(save);
+    }
+
+    private void drawWeekHeaderChip(Canvas canvas, float left, float right, float baseline,
+            Paint textPaint, int background, float density) {
+        Paint.FontMetrics metrics = textPaint.getFontMetrics();
+        mWeekHeaderChipPaint.setColor(background);
+        canvas.drawRoundRect(left, baseline + metrics.ascent - 2 * density,
+                right, baseline + metrics.descent + 2 * density,
+                4 * density, 4 * density, mWeekHeaderChipPaint);
     }
 
     private void drawDayHeader(String dayStr, int day, int cell, Canvas canvas, Paint p) {

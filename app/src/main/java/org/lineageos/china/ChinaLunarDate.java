@@ -28,6 +28,38 @@ public final class ChinaLunarDate {
         this.isMonthStart = isMonthStart;
     }
 
+    /** Whether the official holiday name belongs on this date rather than the rest of its break. */
+    public static boolean isHolidayNameDate(LocalDate date, ChinaHolidayData.DayInfo holiday) {
+        return !holidayNameForDate(date, holiday).isEmpty();
+    }
+
+    public static String holidayNameForDate(LocalDate date, ChinaHolidayData.DayInfo holiday) {
+        if (holiday == null || !holiday.dayOff || holiday.name == null) return "";
+        Lunar lunar = Solar.fromYmd(date.getYear(), date.getMonthValue(), date.getDayOfMonth()).getLunar();
+        java.util.List<String> matches = new java.util.ArrayList<>();
+        for (String part : holiday.name.split("、")) {
+            String name = part.trim();
+            if (isFestivalDate(date, lunar, name) && !matches.contains(name)) matches.add(name);
+        }
+        return String.join("、", matches);
+    }
+
+    private static boolean isFestivalDate(LocalDate date, Lunar lunar, String name) {
+        boolean regularMonth = lunar.getMonth() > 0;
+        int month = Math.abs(lunar.getMonth());
+        int day = lunar.getDay();
+        switch (name) {
+            case "春节": return regularMonth && month == 1 && day == 1;
+            case "元旦": return date.getMonthValue() == 1 && date.getDayOfMonth() == 1;
+            case "清明节": return "清明".equals(lunar.getJieQi());
+            case "劳动节": return date.getMonthValue() == 5 && date.getDayOfMonth() == 1;
+            case "端午节": return regularMonth && month == 5 && day == 5;
+            case "中秋节": return regularMonth && month == 8 && day == 15;
+            case "国庆节": return date.getMonthValue() == 10 && date.getDayOfMonth() == 1;
+            default: return false;
+        }
+    }
+
     public static ChinaLunarDate of(LocalDate date) {
         Lunar lunar = Solar.fromYmd(date.getYear(), date.getMonthValue(),
                 date.getDayOfMonth()).getLunar();
@@ -54,11 +86,27 @@ public final class ChinaLunarDate {
             }
         }
         ChinaHolidayData.DayInfo holiday = ChinaHolidayData.get(date);
+        String jieQi = lunar.getJieQi();
         if (holiday != null) {
-            // The exception's name identifies the associated holiday, not a festival on this date.
-            festival = holiday.dayOff ? holiday.name + "·休" : "调休上班";
+            if (holiday.dayOff) {
+                String actualName = holidayNameForDate(date, holiday);
+                if (!actualName.isEmpty()) {
+                    festival = actualName;
+                } else if (!festival.isEmpty()) {
+                    // Keep an actual lunar festival (for example New Year's Eve) on its date.
+                } else if (jieQi != null && !jieQi.isEmpty()) {
+                    festival = jieQi;
+                } else {
+                    // Other days of a break show the lunar day; the badge marks them as off.
+                    festival = "";
+                }
+            } else {
+                // Do not hide a solar term that happens to fall on a makeup workday.
+                festival = (jieQi == null || jieQi.isEmpty()) ? "调休上班" : jieQi + "·调休上班";
+            }
+        } else {
+            if (festival.isEmpty()) festival = jieQi == null ? "" : jieQi;
         }
-        if (festival.isEmpty()) festival = lunar.getJieQi();
         String animal = lunar.getYearShengXiao();
         return new ChinaLunarDate("农历" + monthName + DAYS[day-1],
                 day == 1 ? monthName : DAYS[day-1], festival, animal, day == 1);
