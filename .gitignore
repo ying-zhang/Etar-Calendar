@@ -21,6 +21,9 @@ build/
 app/build/
 app/libs/*-release.aar
 
+# This directory contains a source-controlled GitHub action, not build output.
+!/.github/workflows/build/
+
 # Local configuration file (sdk path, etc)
 local.properties
 
